@@ -39,6 +39,10 @@ export const removeWorkspaceMember = async (uuid: string) => {
   return data
 }
 
+export const sendWorkspaceInvite = async (workspaceUuid: string, email: string) => {
+  await api.post('workspace-members/invite', { workspace_uuid: workspaceUuid, email })
+}
+
 export const fetchWorkspaceInvites = async () => {
   const { data } = await api.get<{ data: WorkspaceInvite[] }>('workspace-members/invites-for-user')
   return data.data

@@ -31,14 +31,19 @@ class WorkspaceInviteService
     {
         $email = $request->validated('email');
 
-        // If there is already a user in the database, Get them
-        $user = User::query()->where('email', '=', $email)->first();
-
         /** @var Workspace $workspace */
-        $workspace = Workspace::fromUuId($request->get('workspace_uuid'));
+        $workspace = Workspace::fromUuId($request->validated('workspace_uuid'));
 
         if ($workspace === null) {
             throw WorkspaceException::workspaceNotFound();
+        }
+
+        abort_unless($workspace->user_id === AuthHelper::getLoggedInUserId(), 403, 'Only the workspace owner can send invitations.');
+
+        $user = User::query()->where('email', '=', $email)->first();
+
+        if ($user && WorkspacePermissionService::userHasAccessToWorkspace($user, $workspace)) {
+            abort(422, 'This email already has access to the workspace.');
         }
 
         // Check if the email address has had an invitation sent to it.

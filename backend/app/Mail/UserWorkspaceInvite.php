@@ -34,7 +34,7 @@ class UserWorkspaceInvite extends Mailable
     public function build(): static
     {
         return $this->markdown('emails.workspace.workspace-invite', [
-            'url' => env('APP_URL') . '/workspaces/invites',
+            'url' => rtrim(config('app.url'), '/') . '/workspaces/invites',
         ]);
     }
 }

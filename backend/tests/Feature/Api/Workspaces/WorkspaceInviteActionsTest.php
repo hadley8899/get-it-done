@@ -5,6 +5,7 @@ namespace Tests\Feature\Api\Workspaces;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceInvite;
+use Illuminate\Support\Facades\Mail;
 use Laravel\Passport\Passport;
 use Tests\Feature\Api\ApiTestCase;
 
@@ -53,6 +54,46 @@ class WorkspaceInviteActionsTest extends ApiTestCase
             'workspace_id' => $workspace->id,
             'user_id' => $inviter->id,
         ]);
+    }
+
+    public function test_only_the_workspace_owner_can_send_invitations(): void
+    {
+        Mail::fake();
+        $owner = User::factory()->create();
+        $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
+        $member = User::factory()->create();
+        $workspace->members()->create(['user_id' => $member->id]);
+        Passport::actingAs($member);
+
+        $this->postJson('/workspace-members/invite', [
+            'email' => 'new-user@example.com',
+            'workspace_uuid' => $workspace->uuid,
+        ])->assertForbidden();
+
+        $this->assertDatabaseCount('workspace_invites', 0);
+        Mail::assertNothingSent();
+    }
+
+    public function test_invite_cannot_be_accepted_until_the_recipient_verifies_their_email(): void
+    {
+        Mail::fake();
+        $owner = User::factory()->create();
+        $recipient = User::factory()->unverified()->create();
+        $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
+        $invite = WorkspaceInvite::query()->create([
+            'email' => $recipient->email,
+            'user_id' => $owner->id,
+            'workspace_id' => $workspace->id,
+            'expires_at' => now()->addWeek(),
+        ]);
+        Passport::actingAs($recipient);
+
+        $this->postJson('/workspace-members/accept-invite', ['invite' => $invite->uuid])
+            ->assertForbidden();
+
+        $this->assertModelExists($invite);
+        $this->assertDatabaseCount('workspace_members', 0);
+        Mail::assertNothingSent();
     }
 
     public function test_invite_fails_after_more_than_five_existing_invites(): void

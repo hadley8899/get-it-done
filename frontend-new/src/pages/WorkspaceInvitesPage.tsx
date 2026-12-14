@@ -1,4 +1,5 @@
-import { Stack } from '@mui/material'
+import { Alert, Stack } from '@mui/material'
+import { useAuth } from '@/auth/AuthContext'
 import { useEffect, useState } from 'react'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
@@ -9,6 +10,7 @@ import { acceptWorkspaceInvite, fetchWorkspaceInvites, rejectWorkspaceInvite } f
 import type { WorkspaceInvite } from '@/types/workspace'
 
 export function WorkspaceInvitesPage() {
+  const { user } = useAuth()
   const [invites, setInvites] = useState<WorkspaceInvite[]>([])
   const [loading, setLoading] = useState(true)
   const [pendingInviteUuid, setPendingInviteUuid] = useState<string | null>(null)
@@ -45,6 +47,9 @@ export function WorkspaceInvitesPage() {
         title="Workspace invites"
         description="Review and respond to pending workspace invitations using the existing Laravel invite endpoints."
       />
+      {user && !user.is_verified && invites.length > 0 ? (
+        <Alert severity="info">Open the verification email to verify your address, then return here to accept your invitation.</Alert>
+      ) : null}
       <SectionCard title="Pending invites" description="Accepting an invite should make the workspace available in your list after refresh.">
         {loading ? (
           <EmptyState title="Loading invites" description="Fetching pending workspace invites from the API." />
@@ -61,7 +66,7 @@ export function WorkspaceInvitesPage() {
                 setInvites((current) => current.filter((invite) => invite.uuid !== inviteUuid))
                 notifySuccess('Invite accepted successfully.')
               } catch {
-                notifyError('Failed to accept the invite.')
+                // The API client displays the reason the invitation could not be accepted.
               } finally {
                 setPendingInviteUuid(null)
               }

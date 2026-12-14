@@ -27,6 +27,8 @@ class WorkspaceInviteAcceptService extends WorkspaceInviteServiceAbstract
 
         [$user, $workspace] = self::checkDetailsForInvite($workspaceInvite);
 
+        abort_unless($user->hasVerifiedEmail(), 403, 'Verify your email address before accepting the invitation.');
+
         // Make sure the user doesn't already exist in the workspace members
         $workspaceMember = WorkspaceMember::query()
             ->where('user_id', '=', $user->id)

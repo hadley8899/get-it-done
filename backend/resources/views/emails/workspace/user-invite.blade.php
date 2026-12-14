@@ -2,10 +2,10 @@
 Hi, {{ auth()->user()->name }} has invited you to join the workspace {{ $workspace->name }}
 
 <br/>
-It looks like you don't have an account yet. Please click the button below to create an account and join the workspace.
+Create an account with the email address that received this invitation. Verify that address, then return to Workspace invites to accept.
 
 @component('mail::button', ['url' => $url])
-Accept Invitation
+Create account
 @endcomponent
 
 If you did not request to join the workspace, please ignore this email.

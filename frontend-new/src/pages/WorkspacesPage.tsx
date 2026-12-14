@@ -2,6 +2,7 @@ import { Button, Grid, Stack } from '@mui/material'
 import { useEffect, useMemo, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { useAuth } from '@/auth/AuthContext'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
 import { SectionCard } from '@/components/SectionCard'
@@ -16,14 +17,17 @@ import {
 } from '@/services/workspaceService'
 import type { Workspace } from '@/types/workspace'
 import { WorkspaceCard } from '@/components/workspaces/WorkspaceCard'
+import { InviteWorkspaceMemberDialog } from '@/components/workspaces/InviteWorkspaceMemberDialog'
 
 export function WorkspacesPage() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])
   const [inviteCount, setInviteCount] = useState(0)
   const [loading, setLoading] = useState(true)
   const [pendingDeleteUuid, setPendingDeleteUuid] = useState<string | null>(null)
   const [workspaceToDelete, setWorkspaceToDelete] = useState<Workspace | null>(null)
+  const [workspaceToInvite, setWorkspaceToInvite] = useState<Workspace | null>(null)
   const [activeWorkspaceUuid, setActiveWorkspaceUuid] = useState<string | null>(() => getStoredActiveWorkspace()?.uuid ?? null)
 
   const activeWorkspace = useMemo(
@@ -85,7 +89,7 @@ export function WorkspacesPage() {
         actions={
           <>
             <Button component={RouterLink} to="/workspaces/invites" variant="outlined">
-              Invites ({inviteCount})
+              Received invites ({inviteCount})
             </Button>
             <Button component={RouterLink} to="/workspaces/create" variant="contained">
               Add workspace
@@ -126,12 +130,17 @@ export function WorkspacesPage() {
                   isDeleting={pendingDeleteUuid === workspace.uuid}
                   onSelect={handleSelectWorkspace}
                   onDelete={handleDeleteWorkspace}
+                  onInvite={user && workspace.user?.uuid === user.uuid ? setWorkspaceToInvite : undefined}
                 />
               </Grid>
             ))}
           </Grid>
         )}
       </SectionCard>
+
+      {workspaceToInvite ? (
+        <InviteWorkspaceMemberDialog workspace={workspaceToInvite} onClose={() => setWorkspaceToInvite(null)} />
+      ) : null}
 
       <ConfirmDialog
         open={workspaceToDelete !== null}

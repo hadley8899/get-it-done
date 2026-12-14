@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert, Box, Button, Link, Stack, TextField } from '@mui/material'
 import { useForm } from 'react-hook-form'
-import { Link as RouterLink, useNavigate } from 'react-router-dom'
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
 import { FormActions } from '@/components/FormActions'
 import { FormCard } from '@/components/FormCard'
@@ -16,6 +16,7 @@ type RegisterFormValues = {
 export function RegisterPage() {
   const auth = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const {
     register,
@@ -46,7 +47,7 @@ export function RegisterPage() {
             setErrorMessage(null)
             try {
               await auth.register(values.name, values.email, values.password, values.confirmPassword)
-              navigate('/dashboard', { replace: true })
+              navigate(searchParams.get('returnToInvites') === '1' ? '/workspaces/invites' : '/dashboard', { replace: true })
             } catch (error) {
               setErrorMessage(error instanceof Error ? error.message : 'Registration failed.')
             }
