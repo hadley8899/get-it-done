@@ -38,6 +38,7 @@ class AddKnowledgebaseCategoryRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'position' => ['nullable', 'integer'],
+            'parent_uuid' => ['nullable', 'uuid'],
         ];
     }
 }

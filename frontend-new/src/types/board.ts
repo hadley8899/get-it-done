@@ -5,6 +5,7 @@ export type Board = {
   color?: string | null
   icon?: string | null
   image?: string | null
+  has_cover?: boolean
 }
 
 export type BoardTask = {

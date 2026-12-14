@@ -28,6 +28,8 @@ class StoreBoardRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:255'],
             'color' => ['nullable', 'string', 'max:255'],
             'icon' => ['nullable', 'string', 'max:255'],
+            'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp,gif', 'max:5120'],
+            'board_template_uuid' => ['nullable', 'uuid'],
         ];
     }
 }

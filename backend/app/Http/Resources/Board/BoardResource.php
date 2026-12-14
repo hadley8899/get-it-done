@@ -15,13 +15,16 @@ class BoardResource extends JsonResource
      */
     public function toArray($request): array
     {
+        $hasCover = $this->coverPath() !== null;
+
         return [
             'uuid' => $this->uuid,
             'name' => $this->name,
             'description' => $this->description,
             'color' => $this->color,
             'icon' => $this->icon,
-            'image' => $this->image,
+            'image' => $hasCover ? null : $this->image,
+            'has_cover' => $hasCover,
         ];
     }
 }

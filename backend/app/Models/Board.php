@@ -48,4 +48,13 @@ class Board extends Model
     {
         return $this->hasMany(BoardList::class);
     }
+
+    public function coverPath(): ?string
+    {
+        if (!preg_match('#^/?(?:storage/)?board-images/([^/]+)$#', $this->image ?? '', $matches)) {
+            return null;
+        }
+
+        return 'board-images/' . $matches[1];
+    }
 }

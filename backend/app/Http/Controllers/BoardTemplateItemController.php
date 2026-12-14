@@ -23,7 +23,7 @@ class BoardTemplateItemController extends Controller
         return (new BoardTemplateItemService())->allForBoardTemplate($boardTemplate);
     }
 
-    public function show(BoardTemplateItem $boardTemplateItem): BoardTemplateItemResource
+    public function show(BoardTemplate $boardTemplate, BoardTemplateItem $boardTemplateItem): BoardTemplateItemResource
     {
         return (new BoardTemplateItemService())->viewBoardTemplateItem($boardTemplateItem);
     }
@@ -41,7 +41,7 @@ class BoardTemplateItemController extends Controller
     /**
      * @throws Throwable
      */
-    public function update(UpdateBoardTemplateItemRequest $request, BoardTemplateItem $boardTemplateItem): JsonResponse
+    public function update(UpdateBoardTemplateItemRequest $request, BoardTemplate $boardTemplate, BoardTemplateItem $boardTemplateItem): JsonResponse
     {
         $boardTemplateItem = (new BoardTemplateItemUpdateService())->updateBoardTemplateItem($request->validated(), $boardTemplateItem);
 

@@ -7,11 +7,11 @@ use App\Core\Services\Workspace\WorkspacePermissionService;
 use App\Exceptions\WorkspaceException;
 use App\Models\Board;
 use App\Models\BoardList;
-use App\Models\Task;
 use App\Models\Workspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class BoardListReorderTasksService
@@ -37,27 +37,21 @@ class BoardListReorderTasksService
             throw WorkspaceException::noAccessToWorkspace();
         }
 
-        $taskUuIds = $request->get('uuids');
+        $taskUuids = $request->validate([
+            'uuids' => ['present', 'array', 'list'],
+            'uuids.*' => ['required', 'uuid', 'distinct'],
+        ])['uuids'];
 
-        $tasks = Task::query()->whereIn('uuid', $taskUuIds)->get('id');
+        DB::transaction(function () use ($boardList, $taskUuids) {
+            $tasks = $boardList->tasks()->whereIn('uuid', $taskUuids)->lockForUpdate()->get()->keyBy('uuid');
+            abort_unless($tasks->count() === count($taskUuids), 404);
 
-        if (count($tasks) !== count($taskUuIds)) {
-            return response()->json(['success' => false, 'errorMessages' => ['Invalid task UUIDs']], Response::HTTP_BAD_REQUEST);
-        }
-
-        $position = 1;
-        // The task uuids come over from the frontend in the order they should be in
-        foreach ($taskUuIds as $taskUuId) {
-            $task = Task::query()->where('uuid', '=', $taskUuId)->first();
-            if (!$task) {
-                continue;
+            foreach ($taskUuids as $index => $uuid) {
+                $tasks[$uuid]->position = $index + 1;
+                $tasks[$uuid]->timestamps = false;
+                $tasks[$uuid]->saveOrFail();
             }
-            $task->position = $position;
-            // As we are only reordering the list, Don't update the timestamps
-            $task->timestamps = false;
-            $task->saveOrFail();
-            $position++;
-        }
+        });
 
         return response()->json(['success' => true], Response::HTTP_OK);
     }

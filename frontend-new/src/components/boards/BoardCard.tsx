@@ -1,10 +1,37 @@
 import { Button, Card, CardActions, CardContent, Stack, Typography } from '@mui/material'
+import { useEffect, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import { baseURL } from '@/api/api'
+import { fetchBoardCover } from '@/services/boardService'
 import type { Board } from '@/types/board'
 
-export function BoardCard({ board }: { board: Board }) {
-  const imageUrl = board.image
+export function BoardCard({ board, workspaceUuid }: { board: Board; workspaceUuid: string }) {
+  const [coverUrl, setCoverUrl] = useState<string | null>(null)
+  const { has_cover: hasCover, uuid } = board
+
+  useEffect(() => {
+    if (!hasCover) return
+
+    const controller = new AbortController()
+    let objectUrl: string | undefined
+    void fetchBoardCover(workspaceUuid, uuid, controller.signal)
+      .then((cover) => {
+        if (!controller.signal.aborted) {
+          objectUrl = URL.createObjectURL(cover)
+          setCoverUrl(objectUrl)
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCoverUrl(null)
+      })
+
+    return () => {
+      controller.abort()
+      if (objectUrl) URL.revokeObjectURL(objectUrl)
+    }
+  }, [hasCover, uuid, workspaceUuid])
+
+  const imageUrl = hasCover ? coverUrl : board.image
     ? (board.image.startsWith('http') ? board.image : `${baseURL.replace(/\/api$/, '')}/${board.image.replace(/^\//, '')}`)
     : null
 

@@ -36,7 +36,7 @@ class UpdateTaskRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'board_list' => ['nullable', 'exists:board_lists,uuid'],
+            'board_list' => ['required', 'uuid'],
             'assigned_to' => ['nullable'],
             'hours_worked' => ['nullable', 'numeric'],
         ];

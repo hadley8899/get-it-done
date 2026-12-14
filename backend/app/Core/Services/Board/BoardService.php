@@ -5,6 +5,7 @@ namespace App\Core\Services\Board;
 use App\Models\Board;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Intervention\Image\Laravel\Facades\Image;
 
 abstract class BoardService
@@ -17,19 +18,19 @@ abstract class BoardService
     protected function addImageToBoardIfExists(Board $board, UploadedFile $image = null): Board
     {
         if ($image !== null) {
-            $filename = time() . '_' . $image->getClientOriginalName();
-            $fullFilePath = Storage::disk('public')->path("board-images/$filename");
-            $databasePath = "storage/board-images/{$filename}";
+            $filename = Str::uuid() . '.' . $image->extension();
+            $databasePath = "board-images/$filename";
+            $disk = Storage::disk('local');
 
             // Make sure the folder exists
-            Storage::disk('public')->makeDirectory('board-images');
+            $disk->makeDirectory('board-images');
 
             Image::read($image)
                 ->cover(200, 200)          // keep aspect-ratio, crop if needed
-                ->save($fullFilePath);
+                ->save($disk->path($databasePath));
 
             $board->image = $databasePath;
-        } else {
+        } elseif (!$board->image) {
             $board->image = 'img/default-board-image.png';
         }
 

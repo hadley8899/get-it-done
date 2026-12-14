@@ -12,9 +12,9 @@ use Tests\Feature\Api\ApiTestCase;
 
 class BoardImageUploadTest extends ApiTestCase
 {
-    public function test_store_uploads_board_image_to_public_disk_and_persists_public_path(): void
+    public function test_store_keeps_board_cover_on_private_disk_and_serves_it_to_workspace_members(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $user = User::factory()->create();
         Passport::actingAs($user);
@@ -29,22 +29,22 @@ class BoardImageUploadTest extends ApiTestCase
 
         $response
             ->assertStatus(201)
-            ->assertJsonPath('name', 'Board With Image');
+            ->assertJsonPath('name', 'Board With Image')
+            ->assertJsonPath('image', null)
+            ->assertJsonPath('has_cover', true);
 
-        $imagePath = (string) $response->json('image');
+        $board = $workspace->boards()->firstOrFail();
+        $this->assertStringStartsWith('board-images/', $board->image);
+        Storage::disk('local')->assertExists($board->image);
 
-        $this->assertMatchesRegularExpression('/^storage\/board-images\/.+$/', $imagePath);
-        $this->assertStringStartsNotWith('/', $imagePath);
-        $this->assertStringNotContainsString('storage/app/public', $imagePath);
+        $path = "/boards/{$workspace->uuid}/{$board->uuid}/cover";
+        $member = User::factory()->create();
+        $workspace->members()->create(['user_id' => $member->id]);
+        Passport::actingAs($member);
+        $this->get($path)->assertOk()->assertHeader('Content-Type', 'image/png');
 
-        $diskPath = str_replace('storage/', '', $imagePath);
-        Storage::disk('public')->assertExists($diskPath);
-
-        $this->assertDatabaseHas('boards', [
-            'workspace_id' => $workspace->id,
-            'name' => 'Board With Image',
-            'image' => $imagePath,
-        ]);
+        Passport::actingAs(User::factory()->create());
+        $this->getJson($path)->assertNotFound();
     }
 
     public function test_store_without_image_uses_default_public_image_path(): void
@@ -72,7 +72,7 @@ class BoardImageUploadTest extends ApiTestCase
 
     public function test_update_with_new_image_rewrites_image_path_and_stores_file(): void
     {
-        Storage::fake('public');
+        Storage::fake('local');
 
         $user = User::factory()->create();
         Passport::actingAs($user);
@@ -94,21 +94,12 @@ class BoardImageUploadTest extends ApiTestCase
 
         $response
             ->assertOk()
-            ->assertJsonPath('name', 'Updated Board');
+            ->assertJsonPath('name', 'Updated Board')
+            ->assertJsonPath('has_cover', true);
 
-        $newImagePath = (string) $response->json('image');
-
-        $this->assertNotSame('img/default-board-image.png', $newImagePath);
-        $this->assertMatchesRegularExpression('/^storage\/board-images\/.+$/', $newImagePath);
-
-        $diskPath = str_replace('storage/', '', $newImagePath);
-        Storage::disk('public')->assertExists($diskPath);
-
-        $this->assertDatabaseHas('boards', [
-            'id' => $board->id,
-            'name' => 'Updated Board',
-            'image' => $newImagePath,
-        ]);
+        $newImagePath = $board->fresh()->image;
+        $this->assertStringStartsWith('board-images/', $newImagePath);
+        Storage::disk('local')->assertExists($newImagePath);
     }
 }
 

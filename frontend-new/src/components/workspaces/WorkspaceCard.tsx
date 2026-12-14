@@ -14,7 +14,7 @@ export function WorkspaceCard({
   isActive: boolean
   isDeleting?: boolean
   onSelect: (workspace: Workspace) => void
-  onDelete: (workspace: Workspace) => void
+  onDelete?: (workspace: Workspace) => void
   onInvite?: (workspace: Workspace) => void
 }) {
   return (
@@ -38,17 +38,21 @@ export function WorkspaceCard({
           <Button variant="contained" onClick={() => onSelect(workspace)} disabled={isActive || isDeleting}>
             Select
           </Button>
-          <Button component={RouterLink} to={`/workspaces/update/${workspace.uuid}`} variant="outlined" disabled={isDeleting}>
-            Settings
-          </Button>
+          {onDelete ? (
+            <Button component={RouterLink} to={`/workspaces/update/${workspace.uuid}`} variant="outlined" disabled={isDeleting}>
+              Settings
+            </Button>
+          ) : null}
           {onInvite ? (
             <Button variant="outlined" onClick={() => onInvite(workspace)} disabled={isDeleting}>
               Invite people
             </Button>
           ) : null}
-          <Button color="error" variant="text" onClick={() => onDelete(workspace)} disabled={isDeleting}>
-            {isDeleting ? 'Deleting...' : 'Delete'}
-          </Button>
+          {onDelete ? (
+            <Button color="error" variant="text" onClick={() => onDelete(workspace)} disabled={isDeleting}>
+              {isDeleting ? 'Deleting...' : 'Delete'}
+            </Button>
+          ) : null}
         </Stack>
       </CardActions>
     </Card>

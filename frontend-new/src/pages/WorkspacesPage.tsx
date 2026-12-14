@@ -122,18 +122,22 @@ export function WorkspacesPage() {
           />
         ) : (
           <Grid container spacing={2.5}>
-            {workspaces.map((workspace) => (
-              <Grid key={workspace.uuid} size={{ xs: 12, md: 6, lg: 4 }}>
-                <WorkspaceCard
-                  workspace={workspace}
-                  isActive={workspace.uuid === activeWorkspaceUuid}
-                  isDeleting={pendingDeleteUuid === workspace.uuid}
-                  onSelect={handleSelectWorkspace}
-                  onDelete={handleDeleteWorkspace}
-                  onInvite={user && workspace.user?.uuid === user.uuid ? setWorkspaceToInvite : undefined}
-                />
-              </Grid>
-            ))}
+            {workspaces.map((workspace) => {
+              const isOwner = user !== null && workspace.user?.uuid === user.uuid
+
+              return (
+                <Grid key={workspace.uuid} size={{ xs: 12, md: 6, lg: 4 }}>
+                  <WorkspaceCard
+                    workspace={workspace}
+                    isActive={workspace.uuid === activeWorkspaceUuid}
+                    isDeleting={pendingDeleteUuid === workspace.uuid}
+                    onSelect={handleSelectWorkspace}
+                    onDelete={isOwner ? handleDeleteWorkspace : undefined}
+                    onInvite={isOwner ? setWorkspaceToInvite : undefined}
+                  />
+                </Grid>
+              )
+            })}
           </Grid>
         )}
       </SectionCard>

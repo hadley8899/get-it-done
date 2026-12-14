@@ -12,6 +12,8 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceMembersController;
+use App\Http\Middleware\EnsureResourceOwner;
+use App\Http\Middleware\EnsureWorkspaceAccess;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -49,7 +51,7 @@ Route::middleware(['auth:api'])->group(function () {
         Route::get('logout', [AuthController::class, 'logout']);
     });
 
-    Route::prefix('boards')->group(function () {
+    Route::prefix('boards')->middleware(EnsureWorkspaceAccess::class)->scopeBindings()->group(function () {
         Route::prefix('{workspace:uuid}')->group(function () {
             Route::get('', [BoardController::class, 'index'])->name('boards.index');
             Route::post('', [BoardController::class, 'store'])->name('boards.store');
@@ -58,6 +60,7 @@ Route::middleware(['auth:api'])->group(function () {
                 Route::get('', [BoardController::class, 'show'])->name('boards.show');
                 Route::put('', [BoardController::class, 'update'])->name('boards.update');
                 Route::delete('', [BoardController::class, 'destroy'])->name('boards.destroy');
+                Route::get('cover', [BoardController::class, 'cover'])->name('boards.cover');
 
                 Route::get('boardLists', [BoardListController::class, 'listsForBoard'])->name('boards.lists');
                 Route::get('boardListsNoTasks', [BoardListController::class, 'listsForBoardNoTasks'])->name('boards.lists.no-tasks');
@@ -76,31 +79,36 @@ Route::middleware(['auth:api'])->group(function () {
     Route::prefix('board-templates')->group(function () {
         Route::get('', [BoardTemplateController::class, 'index'])->name('board-templates.index');
         Route::post('', [BoardTemplateController::class, 'store'])->name('board-templates.store');
-        Route::get('{boardTemplate:uuid}', [BoardTemplateController::class, 'show'])->name('board-templates.show');
-        Route::put('{boardTemplate:uuid}', [BoardTemplateController::class, 'update'])->name('board-templates.update');
-        Route::delete('{boardTemplate:uuid}', [BoardTemplateController::class, 'destroy'])->name('board-templates.destroy');
+        Route::middleware(EnsureResourceOwner::class . ':boardTemplate')->scopeBindings()->group(function () {
+            Route::get('{boardTemplate:uuid}', [BoardTemplateController::class, 'show'])->name('board-templates.show');
+            Route::put('{boardTemplate:uuid}', [BoardTemplateController::class, 'update'])->name('board-templates.update');
+            Route::delete('{boardTemplate:uuid}', [BoardTemplateController::class, 'destroy'])->name('board-templates.destroy');
 
-        Route::prefix('items/{boardTemplate:uuid}')->group(function() {
-            Route::get('', [BoardTemplateItemController::class, 'index'])->name('board-templates.items.index');
-            Route::post('reorder', [BoardTemplateItemController::class, 'reorder'])->name('board-templates.items.reorder');
-            Route::get('{boardTemplateItem:uuid}', [BoardTemplateItemController::class, 'show'])->name('board-templates.items.show');
-            Route::post('', [BoardTemplateItemController::class, 'store'])->name('board-templates.items.store');
-            Route::put('{boardTemplateItem:uuid}', [BoardTemplateItemController::class, 'update'])->name('board-templates.items.update');
-            Route::delete('{boardTemplateItem:uuid}', [BoardTemplateItemController::class, 'destroy'])->name('board-templates.items.destroy');
+            Route::prefix('items/{boardTemplate:uuid}')->group(function () {
+                Route::get('', [BoardTemplateItemController::class, 'index'])->name('board-templates.items.index');
+                Route::post('reorder', [BoardTemplateItemController::class, 'reorder'])->name('board-templates.items.reorder');
+                Route::get('{boardTemplateItem:uuid}', [BoardTemplateItemController::class, 'show'])->name('board-templates.items.show');
+                Route::post('', [BoardTemplateItemController::class, 'store'])->name('board-templates.items.store');
+                Route::put('{boardTemplateItem:uuid}', [BoardTemplateItemController::class, 'update'])->name('board-templates.items.update');
+                Route::delete('{boardTemplateItem:uuid}', [BoardTemplateItemController::class, 'destroy'])->name('board-templates.items.destroy');
+            });
         });
     });
 
     Route::prefix('workspaces')->group(function () {
         Route::get('', [WorkspaceController::class, 'index'])->name('workspaces.index');
         Route::post('', [WorkspaceController::class, 'store'])->name('workspaces.store');
-        Route::get('{workspace:uuid}', [WorkspaceController::class, 'show'])->name('workspaces.show');
-        Route::put('{workspace:uuid}', [WorkspaceController::class, 'update'])->name('workspaces.update');
-        Route::delete('{workspace:uuid}', [WorkspaceController::class, 'destroy'])->name('workspaces.destroy');
-
-        Route::get('{workspace:uuid}/members', [WorkspaceMembersController::class, 'index'])->name('workspace-members.index');
+        Route::middleware(EnsureWorkspaceAccess::class)->group(function () {
+            Route::get('{workspace:uuid}', [WorkspaceController::class, 'show'])->name('workspaces.show');
+            Route::get('{workspace:uuid}/members', [WorkspaceMembersController::class, 'index'])->name('workspace-members.index');
+        });
+        Route::middleware(EnsureResourceOwner::class . ':workspace')->group(function () {
+            Route::put('{workspace:uuid}', [WorkspaceController::class, 'update'])->name('workspaces.update');
+            Route::delete('{workspace:uuid}', [WorkspaceController::class, 'destroy'])->name('workspaces.destroy');
+        });
     });
 
-    Route::prefix('tasks/{task:uuid}')->group(function () {
+    Route::prefix('tasks/{task:uuid}')->middleware(EnsureWorkspaceAccess::class)->scopeBindings()->group(function () {
         Route::get('', [TaskController::class, 'show'])->name('tasks.show');
         Route::put('', [TaskController::class, 'update'])->name('tasks.update');
         Route::delete('', [TaskController::class, 'destroy'])->name('tasks.destroy');
@@ -128,7 +136,7 @@ Route::middleware(['auth:api'])->group(function () {
         Route::post('invite', [WorkspaceMembersController::class, 'invite'])->name('workspace-members.invite');
     });
 
-    Route::prefix('knowledgebase/{workspace:uuid}')->group(function () {
+    Route::prefix('knowledgebase/{workspace:uuid}')->middleware(EnsureWorkspaceAccess::class)->scopeBindings()->group(function () {
         Route::prefix('categories')->group(function () {
             Route::get('', [KnowledgebaseController::class, 'categories'])->name('knowledgebase.categories');
             Route::get('{knowledgebaseCategory:uuid}', [KnowledgebaseController::class, 'category'])->name('knowledgebase.category');

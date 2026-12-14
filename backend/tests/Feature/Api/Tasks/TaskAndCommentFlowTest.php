@@ -314,7 +314,7 @@ class TaskAndCommentFlowTest extends ApiTestCase
         Passport::actingAs($outsider);
 
         $response = $this->getJson("/tasks/{$task->uuid}/attachments/{$attachmentUuid}/content");
-        $response->assertStatus(422);
+        $response->assertNotFound();
     }
 }
 

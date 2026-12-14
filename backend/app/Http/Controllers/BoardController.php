@@ -16,6 +16,8 @@ use App\Http\Resources\Board\BoardResource;
 use App\Models\Board;
 use App\Models\Workspace;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
 
 class BoardController extends Controller
@@ -42,8 +44,12 @@ class BoardController extends Controller
      */
     public function store(StoreBoardRequest $request, Workspace $workspace): JsonResponse
     {
-        $boardTemplateUuId = $request->get('board_template_uuid');
-        $board = (new BoardCreateService())->createBoard($request->validated(), $workspace, $request->file('image'), $boardTemplateUuId);
+        $board = (new BoardCreateService())->createBoard(
+            $request->safe()->except(['image', 'board_template_uuid']),
+            $workspace,
+            $request->file('image'),
+            $request->validated('board_template_uuid'),
+        );
         return response()->json(new BoardResource($board), 201);
     }
 
@@ -65,6 +71,18 @@ class BoardController extends Controller
         return response()->json(new BoardResource($board));
     }
 
+    public function cover(Workspace $workspace, Board $board): StreamedResponse
+    {
+        $path = $board->coverPath();
+        $disk = Storage::disk('local');
+        abort_unless($path !== null && $disk->exists($path), 404);
+
+        return $disk->response($path, headers: [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     /**
      * Update the specified resource in storage.
      *
@@ -76,7 +94,7 @@ class BoardController extends Controller
      */
     public function update(UpdateBoardRequest $request, Workspace $workspace, Board $board): JsonResponse
     {
-        $board = (new BoardUpdateService())->updateBoard($board, $request->validated(), $workspace, $request->file('image'));
+        $board = (new BoardUpdateService())->updateBoard($board, $request->safe()->except('image'), $workspace, $request->file('image'));
         return response()->json(new BoardResource($board));
     }
 

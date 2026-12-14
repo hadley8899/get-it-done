@@ -6,9 +6,9 @@ use App\Core\Services\Auth\AuthHelper;
 use App\Core\Services\Workspace\WorkspacePermissionService;
 use App\Exceptions\WorkspaceException;
 use App\Models\Board;
-use App\Models\BoardList;
 use App\Models\Workspace;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 class BoardListReorderService
@@ -33,17 +33,20 @@ class BoardListReorderService
             throw WorkspaceException::noAccessToWorkspace();
         }
 
-        $boardLists = $request->get('boardLists');
-        $position = 1;
-        foreach ($boardLists as $boardList) {
-            $boardListModel = BoardList::query()->where('uuid', '=', $boardList)->first();
-            if (!$boardListModel) {
-                continue;
+        $listUuids = $request->validate([
+            'boardLists' => ['present', 'array', 'list'],
+            'boardLists.*' => ['required', 'uuid', 'distinct'],
+        ])['boardLists'];
+
+        DB::transaction(function () use ($board, $listUuids) {
+            $lists = $board->boardLists()->whereIn('uuid', $listUuids)->lockForUpdate()->get()->keyBy('uuid');
+            abort_unless($lists->count() === count($listUuids), 404);
+
+            foreach ($listUuids as $index => $uuid) {
+                $lists[$uuid]->position = $index + 1;
+                $lists[$uuid]->saveOrFail();
             }
-            $boardListModel->position = $position;
-            $boardListModel->saveOrFail();
-            $position++;
-        }
+        });
 
         return $this;
     }

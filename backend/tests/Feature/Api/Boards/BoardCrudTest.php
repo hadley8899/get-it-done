@@ -173,6 +173,7 @@ class BoardCrudTest extends ApiTestCase
         Passport::actingAs($otherUser);
 
         $workspace = Workspace::factory()->create(['user_id' => $boardOwner->id]);
+        $workspace->members()->create(['user_id' => $otherUser->id]);
 
         $board = Board::factory()->create([
             'workspace_id' => $workspace->id,
@@ -228,9 +229,7 @@ class BoardCrudTest extends ApiTestCase
 
         $response = $this->deleteJson("/boards/{$workspace->uuid}/{$board->uuid}");
 
-        $response
-            ->assertStatus(422)
-            ->assertJsonPath('message', 'Workspace does not exist');
+        $response->assertNotFound();
 
         $this->assertDatabaseHas('boards', ['id' => $board->id, 'deleted_at' => null]);
     }

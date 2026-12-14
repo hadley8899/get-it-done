@@ -39,17 +39,16 @@ class BoardCreateService extends BoardService
             throw BoardException::boardSameName();
         }
 
-        $this->addImageToBoardIfExists($board, $image);
+        $boardTemplate = $boardTemplateUuId === null ? null : BoardTemplate::query()
+            ->where('user_id', $requestData['user_id'])
+            ->where('uuid', $boardTemplateUuId)
+            ->firstOrFail();
 
+        $this->addImageToBoardIfExists($board, $image);
         $board->saveOrFail();
 
-        if ($boardTemplateUuId !== null) {
-            /** @var BoardTemplate|null $boardTemplate */
-            $boardTemplate = BoardTemplate::query()->where('uuid', '=', $boardTemplateUuId)->first();
-
-            if ($boardTemplate !== null) {
-                $this->addBoardListsFromTemplate($board, $boardTemplate);
-            }
+        if ($boardTemplate !== null) {
+            $this->addBoardListsFromTemplate($board, $boardTemplate);
         }
 
         return $board;

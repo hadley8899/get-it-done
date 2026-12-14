@@ -7,6 +7,15 @@ export const fetchBoards = async (workspaceUuid: string) => {
   return data.data
 }
 
+export const fetchBoardCover = async (workspaceUuid: string, boardUuid: string, signal: AbortSignal) => {
+  const { data } = await api.get<Blob>(`boards/${workspaceUuid}/${boardUuid}/cover`, {
+    responseType: 'blob',
+    signal,
+    headers: { 'X-Skip-Error-Toast': '1' },
+  })
+  return data
+}
+
 export const createBoard = async (
   workspaceUuid: string,
   payload: { name: string; description: string; boardTemplateUuid?: string; image?: File | null },

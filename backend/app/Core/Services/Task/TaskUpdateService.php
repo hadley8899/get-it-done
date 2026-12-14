@@ -6,7 +6,6 @@ use App\Core\Services\Auth\AuthHelper;
 use App\Core\Services\Workspace\WorkspacePermissionService;
 use App\Exceptions\WorkspaceException;
 use App\Http\Requests\Tasks\UpdateTaskRequest;
-use App\Models\BoardList;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -26,7 +25,7 @@ class TaskUpdateService
 
         $boardListUuId = $validated['board_list'];
 
-        $boardList = BoardList::query()->where('uuid', '=', $boardListUuId)->firstOrFail();
+        $boardList = $task->boardList->board->boardLists()->where('uuid', $boardListUuId)->firstOrFail();
 
         unset($validated['board_list']);
         $validated['board_list_id'] = $boardList->id;

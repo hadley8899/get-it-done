@@ -169,8 +169,7 @@ class WorkspaceInviteService
         /** @var Workspace $workspace */
         $workspace = $workspaceMember->workspace()->firstOrFail();
 
-        // Ensure the logged in user has access to the workspace in question
-        if (!WorkspacePermissionService::userHasAccessToWorkspace(AuthHelper::getLoggedInUser(), $workspace)) {
+        if ($workspace->user_id !== AuthHelper::getLoggedInUserId()) {
             throw WorkspaceException::noAccessToWorkspace();
         }
 

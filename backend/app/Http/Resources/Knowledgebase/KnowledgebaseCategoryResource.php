@@ -17,11 +17,13 @@ class KnowledgebaseCategoryResource extends JsonResource
      */
     public function toArray($request): array|JsonSerializable|Arrayable
     {
+        $parent = $this->parent_id ? $this->parent : null;
+
         return [
             'uuid' => $this->uuid,
             'name' => $this->name,
             'description' => $this->description,
-            'parent' => $this->parent_id ? $this->parent : null,
+            'parent' => $parent?->workspace_id === $this->workspace_id ? $parent : null,
             'position' => $this->position,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,

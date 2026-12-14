@@ -6,6 +6,7 @@ use App\Core\Services\Auth\AuthHelper;
 use App\Core\Services\Workspace\WorkspacePermissionService;
 use App\Exceptions\KnowledgebaseException;
 use App\Exceptions\WorkspaceException;
+use App\Http\Requests\KnowledgeBase\AddKnowledgebaseCategoryRequest;
 use App\Models\Knowledgebase;
 use App\Models\KnowledgebaseCategory;
 use App\Models\KnowledgebaseItem;
@@ -48,25 +49,25 @@ class KnowledgebaseService
     public function fetchKnowledgebaseCategoryChildren(Workspace $workspace, KnowledgebaseCategory $knowledgebaseCategory): Collection
     {
         $this->checkWorkspaceAccess($workspace);
-        return KnowledgebaseCategory::query()
+        return $workspace->knowledgebaseCategories()
             ->where('parent_id', '=', $knowledgebaseCategory->id)
             ->get();
     }
 
     /**
      * @param Workspace $workspace
-     * @param Request $request
+     * @param AddKnowledgebaseCategoryRequest $request
      * @return KnowledgebaseCategory
      * @throws Throwable
      */
-    public function storeCategory(Workspace $workspace, Request $request)
+    public function storeCategory(Workspace $workspace, AddKnowledgebaseCategoryRequest $request): KnowledgebaseCategory
     {
         $workspaceCategory = new KnowledgebaseCategory();
 
-        $parentUuId = $request->get('parent_uuid');
+        $parentUuId = $request->validated('parent_uuid');
 
         if ($parentUuId) {
-            $parent = KnowledgebaseCategory::query()
+            $parent = $workspace->knowledgebaseCategories()
                 ->where('uuid', '=', $parentUuId)
                 ->firstOrFail();
             $workspaceCategory->parent_id = $parent->id;

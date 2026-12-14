@@ -84,9 +84,9 @@ class BoardListController extends Controller
      */
     public function moveTask(Workspace $workspace, Board $board, Request $request): JsonResponse
     {
-        $response = (new BoardListMoveTaskService())->moveTask($workspace, $board, $request);
+        (new BoardListMoveTaskService())->moveTask($workspace, $board, $request);
 
-        return $response ?? response()->json(null, Response::HTTP_OK);
+        return response()->json(null, Response::HTTP_OK);
     }
 
     /**

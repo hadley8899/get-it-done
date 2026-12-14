@@ -108,7 +108,7 @@ export function BoardsPage() {
           <Grid container spacing={2.5}>
             {boards.map((board) => (
               <Grid key={board.uuid} size={{ xs: 12, md: 6, lg: 4 }}>
-                <BoardCard board={board} />
+                <BoardCard board={board} workspaceUuid={activeWorkspace.uuid} />
               </Grid>
             ))}
           </Grid>
