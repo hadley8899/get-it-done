@@ -499,7 +499,7 @@ export function BoardDetailsPage() {
                     setActiveTask(null)
                     setCommentDraft('')
                   } catch {
-                    notifyError(activeTask?.uuid ? 'Failed to update the task.' : 'Failed to create the task.')
+                    // The API client displays the save error. Leave the dialog open for correction.
                   } finally {
                     setSavingTask(false)
                   }

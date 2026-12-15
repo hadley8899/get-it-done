@@ -103,6 +103,33 @@ class TaskAndCommentFlowTest extends ApiTestCase
         ]);
     }
 
+    public function test_task_update_can_clear_the_assignee_and_explains_unavailable_assignees(): void
+    {
+        $owner = User::factory()->create();
+        $outsider = User::factory()->create();
+        Passport::actingAs($owner);
+
+        $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
+        $board = Board::factory()->create(['workspace_id' => $workspace->id, 'user_id' => $owner->id]);
+        $list = BoardList::factory()->create(['board_id' => $board->id]);
+        $task = Task::factory()->create([
+            'board_list_id' => $list->id,
+            'user_id' => $owner->id,
+            'assigned_to' => $owner->id,
+        ]);
+        $url = "/tasks/{$task->uuid}";
+        $details = ['name' => $task->name, 'board_list' => $list->uuid];
+
+        $this->putJson($url, $details + ['assigned_to' => $outsider->uuid])
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'That person is no longer available in this workspace. Choose another assignee or select Unassigned.');
+        $this->assertEquals($owner->id, $task->fresh()->assigned_to);
+
+        $this->putJson($url, $details)->assertOk()->assertJsonPath('assigned_to.uuid', $owner->uuid);
+        $this->putJson($url, $details + ['assigned_to' => ''])->assertOk()->assertJsonPath('assigned_to', null);
+        $this->assertNull($task->fresh()->assigned_to);
+    }
+
     public function test_task_show_returns_comments(): void
     {
         $user = User::factory()->create();
