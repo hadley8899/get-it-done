@@ -68,13 +68,13 @@ export function BoardTaskCardBody({ task, isOverlay = false }: { task: BoardTask
           <MetaIcon icon={<AttachFileRounded sx={{ fontSize: 15 }} />} label={`${task.attachments_count} attachments`} count={task.attachments_count} />
         ) : null}
         <Box sx={{ flex: 1 }} />
-        {task.hours_worked ? (
-          <Tooltip title="Hours worked" arrow>
+        {task.points ? (
+          <Tooltip title={`${task.points} story ${task.points === 1 ? 'point' : 'points'}`} arrow>
             <Typography
               variant="caption"
-              sx={{ fontWeight: 700, px: 0.75, borderRadius: '6px', bgcolor: 'action.selected', color: 'text.secondary' }}
+              sx={{ fontWeight: 700, minWidth: 20, px: 0.75, textAlign: 'center', borderRadius: '10px', bgcolor: 'action.selected', color: 'text.secondary' }}
             >
-              {task.hours_worked}h
+              {task.points}
             </Typography>
           </Tooltip>
         ) : null}

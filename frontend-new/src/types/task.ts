@@ -30,7 +30,7 @@ export type TaskDetails = {
   list_name: string
   name: string
   description: string
-  hours_worked: number
+  points: number | null
   user: {
     uuid: string
     name: string
@@ -59,7 +59,7 @@ export type MyWorkTask = {
   board: { uuid: string; name: string }
   workspace: { uuid: string; name: string }
   assigned_to: { uuid: string; name: string; email: string; avatar?: string | null } | null
-  hours_worked: number | null
+  points: number | null
   comments_count?: number
   attachments_count?: number
   updated_at: string
@@ -73,3 +73,6 @@ export type MyWork = {
   done_count: number
   recent: MyWorkTask[]
 }
+
+/** Story-point estimates a task may carry (Fibonacci, as in sprint planning). Mirrors Task::POINT_VALUES. */
+export const STORY_POINT_VALUES = [1, 2, 3, 5, 8, 13, 21] as const

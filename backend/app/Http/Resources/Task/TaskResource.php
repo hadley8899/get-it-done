@@ -21,7 +21,7 @@ class TaskResource extends JsonResource
             'reference' => $this->reference(),
             'name' => $this->name,
             'user' => new UserBasicResource($this->user),
-            'hours_worked' => $this->hours_worked,
+            'points' => $this->points,
             'board_list' => $this->boardList->uuid,
             'assigned_to' => $this->assignedTo ? new UserBasicResource($this->assignedTo) : null,
             'description' => $this->description,

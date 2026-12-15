@@ -5,7 +5,9 @@ namespace App\Http\Requests\Tasks;
 use App\Core\Services\Auth\AuthHelper;
 use App\Core\Services\Workspace\WorkspacePermissionService;
 use App\Models\Workspace;
+use App\Models\Task;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreTaskRequest extends FormRequest
 {
@@ -40,7 +42,7 @@ class StoreTaskRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-            'hours_worked' => ['nullable', 'numeric'],
+            'points' => ['nullable', 'integer', Rule::in(Task::POINT_VALUES)],
             'assigned_to' => ['nullable'],
         ];
     }

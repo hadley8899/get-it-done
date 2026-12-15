@@ -65,6 +65,7 @@ export function AppShell() {
   const [activeWorkspaceUuid, setActiveWorkspaceUuid] = useState<string | null>(() => getStoredActiveWorkspace()?.uuid ?? null)
   const [loadingWorkspaces, setLoadingWorkspaces] = useState(true)
   const [workspaceMenuAnchorEl, setWorkspaceMenuAnchorEl] = useState<HTMLElement | null>(null)
+  const [userMenuAnchorEl, setUserMenuAnchorEl] = useState<HTMLElement | null>(null)
   const theme = useTheme()
   const isDesktop = useMediaQuery(theme.breakpoints.up('lg'))
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'))
@@ -199,23 +200,6 @@ export function AppShell() {
         })}
       </List>
 
-      <Box sx={{ flexGrow: 1 }} />
-
-      <Divider sx={{ my: 2 }} />
-
-      <Stack spacing={0.25} sx={{ px: 1.5, pb: 2 }}>
-        <Typography variant="caption" color="text.secondary">
-          Signed in as
-        </Typography>
-        <Typography variant="body2">{user?.name}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {user?.email}
-        </Typography>
-      </Stack>
-
-      <Button component={NavLink} to="/user/logout" color="error" startIcon={<LogoutRounded />} sx={{ justifyContent: 'flex-start' }}>
-        Log out
-      </Button>
     </Box>
   )
 
@@ -299,17 +283,75 @@ export function AppShell() {
             {mode === 'dark' ? <LightModeRounded /> : <DarkModeRounded />}
           </IconButton>
           {user ? (
-            <Stack direction="row" spacing={1.25} sx={{ alignItems: 'center', display: { xs: 'none', sm: 'flex' } }}>
-              <Typography variant="body2" sx={{ display: { xs: 'none', sm: 'block' }, fontWeight: 600 }}>
+            <Button
+              color="inherit"
+              aria-label="Account menu"
+              aria-haspopup="menu"
+              aria-expanded={Boolean(userMenuAnchorEl)}
+              onClick={(event) => setUserMenuAnchorEl(event.currentTarget)}
+              endIcon={
+                <ExpandMoreRounded
+                  sx={{
+                    display: { xs: 'none', sm: 'block' },
+                    transform: userMenuAnchorEl ? 'rotate(180deg)' : 'rotate(0deg)',
+                    transition: 'transform 120ms ease',
+                  }}
+                />
+              }
+              sx={{ minWidth: 0, px: { xs: 0.5, sm: 1 }, gap: 0.5 }}
+            >
+              <Typography variant="body2" sx={{ display: { xs: 'none', sm: 'block' }, fontWeight: 600, mr: 0.75 }}>
                 {user.name}
               </Typography>
               <Avatar src={avatarUrl} sx={{ width: 32, height: 32 }}>
                 {user.name.charAt(0).toUpperCase()}
               </Avatar>
-            </Stack>
+            </Button>
           ) : null}
         </Toolbar>
       </AppBar>
+
+      <Menu
+        anchorEl={userMenuAnchorEl}
+        open={Boolean(userMenuAnchorEl)}
+        onClose={() => setUserMenuAnchorEl(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+        slotProps={{ paper: { sx: { minWidth: 220, mt: 0.5 } } }}
+      >
+        <Box sx={{ px: 2, py: 1 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+            {user?.name}
+          </Typography>
+          <Typography variant="body2" color="text.secondary" noWrap>
+            {user?.email}
+          </Typography>
+        </Box>
+        <Divider />
+        <MenuItem
+          onClick={() => {
+            setUserMenuAnchorEl(null)
+            navigate('/settings/profile')
+          }}
+        >
+          <ListItemIcon>
+            <SettingsRounded fontSize="small" />
+          </ListItemIcon>
+          Settings
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setUserMenuAnchorEl(null)
+            navigate('/user/logout')
+          }}
+          sx={{ color: 'error.main' }}
+        >
+          <ListItemIcon sx={{ color: 'inherit' }}>
+            <LogoutRounded fontSize="small" />
+          </ListItemIcon>
+          Log out
+        </MenuItem>
+      </Menu>
 
       <Menu
         anchorEl={workspaceMenuAnchorEl}

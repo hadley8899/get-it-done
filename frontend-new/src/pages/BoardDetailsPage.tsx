@@ -172,7 +172,7 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
 
   const handleCreateTask = async (listUuid: string, name: string) => {
     try {
-      await createTask(workspaceUuid, uuid, listUuid, { name, description: '', hours_worked: null, assigned_to: '' })
+      await createTask(workspaceUuid, uuid, listUuid, { name, description: '', points: null, assigned_to: '' })
       await refreshLists()
     } catch {
       notifyError('Could not create the task.')

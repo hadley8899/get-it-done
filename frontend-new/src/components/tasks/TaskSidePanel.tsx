@@ -1,10 +1,10 @@
-import { Box, InputAdornment, MenuItem, Paper, Select, Stack, TextField, Typography } from '@mui/material'
-import { useState, type ReactNode } from 'react'
+import { Box, MenuItem, Paper, Select, Stack, Typography } from '@mui/material'
+import type { ReactNode } from 'react'
 import { UserAvatar } from '@/components/UserAvatar'
 import { formatRelative } from '@/components/tasks/formatRelative'
 import type { TaskFieldPatch } from '@/hooks/useTaskDetails'
 import type { BoardList } from '@/types/board'
-import type { TaskDetails } from '@/types/task'
+import { STORY_POINT_VALUES, type TaskDetails } from '@/types/task'
 import type { WorkspaceMember } from '@/types/workspace'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -24,47 +24,6 @@ const quietSelectSx = {
   '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' },
   '& .MuiSelect-select': { py: 0.75, pl: 1, display: 'flex', alignItems: 'center', gap: 1 },
 } as const
-
-function HoursField({ value, onSave }: { value: number | null | undefined; onSave: (hours: number | null) => void }) {
-  const [draft, setDraft] = useState(value ? String(value) : '')
-  const [syncedValue, setSyncedValue] = useState(value)
-
-  if (value !== syncedValue) {
-    setSyncedValue(value)
-    setDraft(value ? String(value) : '')
-  }
-
-  const commit = () => {
-    const trimmed = draft.trim()
-    const next = trimmed === '' ? null : Number(trimmed)
-    if (next !== null && (Number.isNaN(next) || next < 0)) {
-      setDraft(value ? String(value) : '')
-      return
-    }
-    if ((next ?? 0) !== (value ?? 0)) onSave(next)
-  }
-
-  return (
-    <TextField
-      size="small"
-      value={draft}
-      placeholder="None"
-      onChange={(event) => setDraft(event.target.value)}
-      onBlur={commit}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') (event.target as HTMLElement).blur()
-      }}
-      slotProps={{
-        htmlInput: { inputMode: 'decimal', 'aria-label': 'Hours worked' },
-        input: {
-          endAdornment: <InputAdornment position="end">h</InputAdornment>,
-          sx: { borderRadius: '8px', '& fieldset': { borderColor: 'transparent' }, '&:hover': { bgcolor: 'action.hover' } },
-        },
-      }}
-      sx={{ width: '100%' }}
-    />
-  )
-}
 
 export function TaskSidePanel({
   task,
@@ -155,8 +114,32 @@ export function TaskSidePanel({
               <Typography variant="body2" noWrap>{task.user?.name ?? 'Unknown'}</Typography>
             </Stack>
           </Field>
-          <Field label="Hours worked">
-            <HoursField value={task.hours_worked} onSave={(hours) => onSave({ hours_worked: hours })} />
+          <Field label="Story points">
+            <Select
+              value={task.points ? String(task.points) : ''}
+              onChange={(event) => {
+                const next = event.target.value === '' ? null : Number(event.target.value)
+                if (next !== (task.points ?? null)) onSave({ points: next })
+              }}
+              size="small"
+              displayEmpty
+              inputProps={{ 'aria-label': 'Story points' }}
+              renderValue={(value) =>
+                value === '' ? (
+                  <Typography variant="body2" color="text.secondary">None</Typography>
+                ) : (
+                  <Typography variant="body2" sx={{ fontWeight: 700 }}>{value}</Typography>
+                )
+              }
+              sx={quietSelectSx}
+            >
+              <MenuItem value="">
+                <Typography variant="body2" color="text.secondary">None</Typography>
+              </MenuItem>
+              {STORY_POINT_VALUES.map((points) => (
+                <MenuItem key={points} value={String(points)}>{points}</MenuItem>
+              ))}
+            </Select>
           </Field>
         </Stack>
       </Paper>

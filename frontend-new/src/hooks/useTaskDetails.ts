@@ -19,7 +19,7 @@ import type { WorkspaceMember } from '@/types/workspace'
 export type TaskFieldPatch = Partial<{
   name: string
   description: string
-  hours_worked: number | null
+  points: number | null
   assigned_to: string | null
   board_list: string
 }>
@@ -88,7 +88,7 @@ export function useTaskDetails(reference: string, onChanged?: () => void) {
       ...task,
       ...('name' in patch ? { name: patch.name! } : {}),
       ...('description' in patch ? { description: patch.description ?? '' } : {}),
-      ...('hours_worked' in patch ? { hours_worked: patch.hours_worked ?? 0 } : {}),
+      ...('points' in patch ? { points: patch.points ?? null } : {}),
       assigned_to: assignee,
       board_list: nextList?.uuid ?? task.board_list,
       list_name: nextList?.name ?? task.list_name,
@@ -100,7 +100,7 @@ export function useTaskDetails(reference: string, onChanged?: () => void) {
       await updateTask(task.uuid, {
         name: optimistic.name,
         description: optimistic.description ?? '',
-        hours_worked: optimistic.hours_worked ?? null,
+        points: optimistic.points ?? null,
         assigned_to: optimistic.assigned_to?.uuid ?? '',
         board_list: optimistic.board_list,
       })

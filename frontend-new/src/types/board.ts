@@ -26,7 +26,7 @@ export type BoardTask = {
   position: number
   created_at: string
   updated_at: string
-  hours_worked?: number | null
+  points?: number | null
   comments_count?: number
   attachments_count?: number
   user?: TaskPerson | null

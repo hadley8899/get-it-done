@@ -187,7 +187,7 @@ export const createTask = async (
   payload: {
     name: string
     description: string
-    hours_worked: number | null
+    points: number | null
     assigned_to: string
   },
 ) => {
@@ -205,7 +205,7 @@ export const updateTask = async (
   payload: {
     name: string
     description: string
-    hours_worked: number | null
+    points: number | null
     assigned_to: string
     board_list: string
   },

@@ -4,7 +4,9 @@ namespace App\Http\Requests\Tasks;
 
 use App\Core\Services\Auth\AuthHelper;
 use App\Core\Services\Workspace\WorkspacePermissionService;
+use App\Models\Task;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class UpdateTaskRequest extends FormRequest
 {
@@ -38,7 +40,7 @@ class UpdateTaskRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'board_list' => ['required', 'uuid'],
             'assigned_to' => ['nullable', 'string', 'max:36'],
-            'hours_worked' => ['nullable', 'numeric'],
+            'points' => ['nullable', 'integer', Rule::in(Task::POINT_VALUES)],
         ];
     }
 }

@@ -270,7 +270,7 @@ class DevWorkspaceSeeder extends Seeder
             'board_list_id' => $list->id,
             'user_id' => $people->random()->id,
             'assigned_to' => fake()->boolean(90) ? $people->random()->id : null,
-            'hours_worked' => fake()->boolean(70) ? fake()->numberBetween(1, 40) : 0,
+            'points' => fake()->boolean(70) ? fake()->randomElement(Task::POINT_VALUES) : null,
             'position' => Task::query()->where('board_list_id', $list->id)->count() + 1,
         ];
 

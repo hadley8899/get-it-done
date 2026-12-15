@@ -23,7 +23,7 @@ class TaskFactory extends Factory
             'user_id' => User::factory(),
             'name' => rtrim($this->faker->sentence(5), '.'),
             'description' => $this->markdownDescription(),
-            'hours_worked' => $this->faker->randomNumber(2),
+            'points' => $this->faker->randomElement(Task::POINT_VALUES),
             'board_list_id' => BoardList::factory(),
         ];
     }

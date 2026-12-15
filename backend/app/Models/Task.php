@@ -18,13 +18,16 @@ class Task extends Model
     public const IN_PROGRESS = 'in_progress';
     public const DONE = 'done';
 
+    /** Story-point estimates a task may carry (Fibonacci, as in sprint planning). */
+    public const POINT_VALUES = [1, 2, 3, 5, 8, 13, 21];
+
     protected $fillable = [
         'user_id',
         'assigned_to',
         'board_list_id',
         'name',
         'description',
-        'hours_worked',
+        'points',
         'position',
     ];
 

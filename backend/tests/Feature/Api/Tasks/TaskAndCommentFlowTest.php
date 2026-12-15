@@ -33,14 +33,14 @@ class TaskAndCommentFlowTest extends ApiTestCase
             'name' => 'Initial Task',
             'description' => 'Task from test',
             'assigned_to' => 'current user',
-            'hours_worked' => null,
+            'points' => null,
         ]);
 
         $response
             ->assertStatus(201)
             ->assertJsonPath('name', 'Initial Task')
             ->assertJsonPath('board_list', $boardList->uuid)
-            ->assertJsonPath('hours_worked', 0)
+            ->assertJsonPath('points', null)
             ->assertJsonPath('assigned_to.uuid', $user->uuid);
 
         $this->assertDatabaseHas('tasks', [
@@ -48,11 +48,36 @@ class TaskAndCommentFlowTest extends ApiTestCase
             'user_id' => $user->id,
             'assigned_to' => $user->id,
             'name' => 'Initial Task',
-            'hours_worked' => 0,
+            'points' => null,
         ]);
     }
 
-    public function test_update_task_changes_board_list_assignee_and_hours_worked(): void
+    public function test_task_points_must_be_a_fibonacci_value(): void
+    {
+        $user = User::factory()->create();
+        Passport::actingAs($user);
+
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        $board = Board::factory()->create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $user->id,
+        ]);
+        $boardList = BoardList::factory()->create(['board_id' => $board->id]);
+
+        $this->postJson("/boards/{$workspace->uuid}/{$board->uuid}/{$boardList->uuid}/tasks", [
+            'name' => 'Pointed Task',
+            'assigned_to' => null,
+            'points' => 4,
+        ])->assertStatus(422)->assertJsonValidationErrors('points');
+
+        $this->postJson("/boards/{$workspace->uuid}/{$board->uuid}/{$boardList->uuid}/tasks", [
+            'name' => 'Pointed Task',
+            'assigned_to' => null,
+            'points' => 13,
+        ])->assertStatus(201)->assertJsonPath('points', 13);
+    }
+
+    public function test_update_task_changes_board_list_assignee_and_points(): void
     {
         $owner = User::factory()->create();
         $assignee = User::factory()->create();
@@ -77,7 +102,7 @@ class TaskAndCommentFlowTest extends ApiTestCase
             'board_list_id' => $fromList->id,
             'user_id' => $owner->id,
             'assigned_to' => $owner->id,
-            'hours_worked' => 1,
+            'points' => 1,
         ]);
 
         $response = $this->putJson("/tasks/{$task->uuid}", [
@@ -85,20 +110,20 @@ class TaskAndCommentFlowTest extends ApiTestCase
             'description' => 'Updated description',
             'board_list' => $toList->uuid,
             'assigned_to' => $assignee->uuid,
-            'hours_worked' => 5,
+            'points' => 5,
         ]);
 
         $response
             ->assertOk()
             ->assertJsonPath('name', 'Updated Task')
-            ->assertJsonPath('hours_worked', 5)
+            ->assertJsonPath('points', 5)
             ->assertJsonPath('assigned_to.uuid', $assignee->uuid);
 
         $this->assertDatabaseHas('tasks', [
             'id' => $task->id,
             'board_list_id' => $toList->id,
             'assigned_to' => $assignee->id,
-            'hours_worked' => 5,
+            'points' => 5,
             'name' => 'Updated Task',
         ]);
     }
