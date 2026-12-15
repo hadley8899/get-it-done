@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\UserSettingsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardListController;
@@ -49,6 +50,10 @@ Route::middleware(['auth:api'])->group(function () {
         Route::get('details', [AuthController::class, 'userDetails']);
         Route::post('update', [AuthController::class, 'update']);
         Route::post('change-password', [AuthController::class, 'changePassword']);
+        Route::post('preferences', [UserSettingsController::class, 'updatePreferences']);
+        Route::get('sessions', [UserSettingsController::class, 'sessions']);
+        Route::post('sessions/revoke-others', [UserSettingsController::class, 'revokeOtherSessions']);
+        Route::delete('sessions/{session}', [UserSettingsController::class, 'revokeSession']);
         Route::get('logout', [AuthController::class, 'logout']);
     });
 

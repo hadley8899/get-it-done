@@ -2,6 +2,7 @@
 
 namespace App\Core\Services\Auth;
 
+use App\Core\Services\Auth\UserSessionService;
 use App\Http\Requests\Auth\RegisterUserRequest;
 use App\Models\User;
 use Exception;
@@ -74,7 +75,7 @@ class RegisterService
     private function createPassportToken(User $user): string
     {
         try {
-            return $user->createToken('LaraPassport')->accessToken;
+            return $user->createToken(UserSessionService::tokenName(request()->userAgent()))->accessToken;
         } catch (RuntimeException $exception) {
             if (!str_contains($exception->getMessage(), 'Personal access client not found')) {
                 throw $exception;
@@ -86,7 +87,7 @@ class RegisterService
                 config('auth.guards.api.provider')
             );
 
-            return $user->createToken('LaraPassport')->accessToken;
+            return $user->createToken(UserSessionService::tokenName(request()->userAgent()))->accessToken;
         }
     }
 }

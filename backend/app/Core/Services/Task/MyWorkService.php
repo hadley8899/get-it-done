@@ -2,6 +2,7 @@
 
 namespace App\Core\Services\Task;
 
+use App\Core\Support\UserPreferences;
 use App\Core\Services\Workspace\WorkspaceListService;
 use App\Models\Task;
 use App\Models\User;
@@ -22,7 +23,6 @@ class MyWorkService
     /**
      * List names that mean the work is finished; matched as whole words, case-insensitively.
      */
-    public const DONE_LIST_WORDS = ['done', 'complete', 'completed', 'closed', 'shipped', 'released', 'archive', 'archived'];
 
     /**
      * Unfinished tasks assigned to the user, limited to workspaces they can still access,
@@ -33,7 +33,7 @@ class MyWorkService
     public function assignedTo(User $user): Collection
     {
         return $this->assignedQuery($user)
-            ->whereDoesntHave('boardList', fn (Builder $lists) => $this->whereDoneList($lists))
+            ->whereDoesntHave('boardList', fn (Builder $lists) => $this->whereDoneList($lists, $user))
             ->latest('updated_at')
             ->limit(self::ASSIGNED_LIMIT)
             ->get();
@@ -47,7 +47,7 @@ class MyWorkService
     public function recentlyDone(User $user): Collection
     {
         return $this->assignedQuery($user)
-            ->whereHas('boardList', fn (Builder $lists) => $this->whereDoneList($lists))
+            ->whereHas('boardList', fn (Builder $lists) => $this->whereDoneList($lists, $user))
             ->latest('updated_at')
             ->limit(self::DONE_LIMIT)
             ->get();
@@ -56,7 +56,7 @@ class MyWorkService
     public function doneCount(User $user): int
     {
         return $this->assignedQuery($user)
-            ->whereHas('boardList', fn (Builder $lists) => $this->whereDoneList($lists))
+            ->whereHas('boardList', fn (Builder $lists) => $this->whereDoneList($lists, $user))
             ->count();
     }
 
@@ -82,14 +82,14 @@ class MyWorkService
     }
 
     /**
-     * Restricts a board list query to lists whose name contains a "finished" word.
+     * Restricts a board list query to lists whose name contains one of the user's "finished" words.
      *
      * @param  Builder<\App\Models\BoardList>  $lists
      * @return Builder<\App\Models\BoardList>
      */
-    private function whereDoneList(Builder $lists): Builder
+    private function whereDoneList(Builder $lists, User $user): Builder
     {
-        $pattern = '(^|[^a-z])('.implode('|', self::DONE_LIST_WORDS).')([^a-z]|$)';
+        $pattern = '(^|[^a-z0-9])('.implode('|', UserPreferences::doneWords($user)).')([^a-z0-9]|$)';
 
         return $lists->whereRaw('LOWER(board_lists.name) REGEXP ?', [$pattern]);
     }

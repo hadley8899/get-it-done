@@ -107,6 +107,26 @@ class MyWorkTest extends ApiTestCase
             ->assertJsonPath('done_count', 210);
     }
 
+    public function test_done_words_come_from_the_users_preferences(): void
+    {
+        $user = User::factory()->create(['preferences' => ['done_words' => ['ready for qa', 'live']]]);
+        Passport::actingAs($user);
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        $qa = $this->listInWorkspace($workspace, 'Ready for QA');
+        $shipped = $this->listInWorkspace($workspace, 'Shipped');
+        $delivery = $this->listInWorkspace($workspace, 'Delivery');
+
+        $inQa = Task::factory()->create(['board_list_id' => $qa->id, 'user_id' => $user->id, 'assigned_to' => $user->id]);
+        Task::factory()->create(['board_list_id' => $shipped->id, 'user_id' => $user->id, 'assigned_to' => $user->id]);
+        Task::factory()->create(['board_list_id' => $delivery->id, 'user_id' => $user->id, 'assigned_to' => $user->id]);
+
+        $this->getJson('/my-work')
+            ->assertOk()
+            ->assertJsonCount(2, 'assigned')
+            ->assertJsonPath('done_count', 1)
+            ->assertJsonPath('done.0.uuid', $inQa->uuid);
+    }
+
     public function test_it_requires_authentication(): void
     {
         $this->getJson('/my-work')->assertUnauthorized();

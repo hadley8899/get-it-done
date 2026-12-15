@@ -42,28 +42,13 @@ class Date
     }
 
     /**
-     * @return string
+     * The signed-in user's chosen timezone, falling back to the app default.
      */
     private static function userTimezone(): string
     {
-        $timezone = self::$timezone;
+        $timezone = auth()->user()?->timezone;
 
-        // TODO store the users timezone on the user row and retrieve it here
-
-//        if (!self::$gotTimezone) {
-//            $defaultTimezone = env('timezone', 'Europe/London');
-//            if (isset(auth()->user()->account_id)) {
-//                $timezone = AccountSettingService::fetchSettingForAccount(
-//                    auth()->user()->account_id,
-//                    'timezone',
-//                    $defaultTimezone
-//                );
-//            } else {
-//                $timezone = $defaultTimezone;
-//            }
-//        }
-
-        return $timezone;
+        return is_string($timezone) && $timezone !== '' ? $timezone : self::$timezone;
     }
 
     /**

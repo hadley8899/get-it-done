@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\User;
 
+use App\Core\Support\UserPreferences;
 use App\Core\Helpers\Date;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -30,6 +31,8 @@ class UserDetailsResource extends JsonResource
             'email' => $this->email,
             'avatar' => $this->avatar,
             'is_verified' => $this->hasVerifiedEmail(),
+            'timezone' => $this->timezone,
+            'preferences' => UserPreferences::forUser($this->resource),
             'created_at' => (new Carbon(Date::toUserTime($this->created_at)))->diffForHumans(),
             'permissions' => $permissions,
         ];
