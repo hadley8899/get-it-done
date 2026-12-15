@@ -24,6 +24,8 @@ class WorkspaceResource extends JsonResource
             'name' => $this->name,
             'description' => $this->description,
             'user' => new WorkspaceUserResource($this->user),
+            'members_count' => $this->whenCounted('members'),
+            'boards_count' => $this->whenCounted('boards'),
             'created_at' => Date::toUserTime($this->created_at),
             'updated_at' => Date::toUserTime($this->updated_at),
         ];

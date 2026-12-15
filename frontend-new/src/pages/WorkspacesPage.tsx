@@ -1,127 +1,139 @@
-import { Button, Grid, Stack } from '@mui/material'
-import { useEffect, useState } from 'react'
+import { Box, Button, CircularProgress, Stack } from '@mui/material'
+import { AddRounded } from '@mui/icons-material'
+import { useCallback, useEffect, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
-import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useAuth } from '@/auth/AuthContext'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
-import { SectionCard } from '@/components/SectionCard'
+import { InviteWorkspaceMemberDialog } from '@/components/workspaces/InviteWorkspaceMemberDialog'
+import { PendingInvites } from '@/components/workspaces/PendingInvites'
+import { WorkspacesTable } from '@/components/workspaces/WorkspacesTable'
 import { notifyError, notifySuccess } from '@/services/toastService'
 import {
+  acceptWorkspaceInvite,
   deleteWorkspace,
   fetchWorkspaceInvites,
   fetchWorkspaces,
   getStoredActiveWorkspace,
+  rejectWorkspaceInvite,
   setStoredActiveWorkspace,
 } from '@/services/workspaceService'
-import type { Workspace } from '@/types/workspace'
-import { WorkspaceCard } from '@/components/workspaces/WorkspaceCard'
-import { InviteWorkspaceMemberDialog } from '@/components/workspaces/InviteWorkspaceMemberDialog'
+import type { Workspace, WorkspaceInvite } from '@/types/workspace'
 
 export function WorkspacesPage() {
   const navigate = useNavigate()
   const { user } = useAuth()
   const [workspaces, setWorkspaces] = useState<Workspace[]>([])
-  const [inviteCount, setInviteCount] = useState(0)
+  const [invites, setInvites] = useState<WorkspaceInvite[]>([])
   const [loading, setLoading] = useState(true)
-  const [pendingDeleteUuid, setPendingDeleteUuid] = useState<string | null>(null)
+  const [pendingInviteUuid, setPendingInviteUuid] = useState<string | null>(null)
   const [workspaceToDelete, setWorkspaceToDelete] = useState<Workspace | null>(null)
+  const [deleting, setDeleting] = useState(false)
   const [workspaceToInvite, setWorkspaceToInvite] = useState<Workspace | null>(null)
   const [activeWorkspaceUuid, setActiveWorkspaceUuid] = useState<string | null>(() => getStoredActiveWorkspace()?.uuid ?? null)
 
-  useEffect(() => {
-    let isMounted = true
-
-    async function loadPage() {
-      try {
-        const [workspaceData, inviteData] = await Promise.all([fetchWorkspaces(), fetchWorkspaceInvites()])
-
-        if (!isMounted) {
-          return
-        }
-
-        setWorkspaces(workspaceData)
-        setInviteCount(inviteData.length)
-
-        const storedActive = getStoredActiveWorkspace()
-        if (storedActive && workspaceData.some((workspace) => workspace.uuid === storedActive.uuid)) {
-          setActiveWorkspaceUuid(storedActive.uuid)
-        } else {
-          setActiveWorkspaceUuid(null)
-          setStoredActiveWorkspace(null)
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false)
-        }
-      }
-    }
-
-    void loadPage()
-
-    return () => {
-      isMounted = false
+  const reloadWorkspaces = useCallback(async () => {
+    const workspaceData = await fetchWorkspaces()
+    setWorkspaces(workspaceData)
+    const storedActive = getStoredActiveWorkspace()
+    if (storedActive && !workspaceData.some((workspace) => workspace.uuid === storedActive.uuid)) {
+      setActiveWorkspaceUuid(null)
+      setStoredActiveWorkspace(null)
     }
   }, [])
 
-  const handleSelectWorkspace = (workspace: Workspace) => {
+  useEffect(() => {
+    let current = true
+    void Promise.all([fetchWorkspaces(), fetchWorkspaceInvites().catch(() => [] as WorkspaceInvite[])])
+      .then(([workspaceData, inviteData]) => {
+        if (!current) return
+        setWorkspaces(workspaceData)
+        setInvites(inviteData)
+        const storedActive = getStoredActiveWorkspace()
+        if (storedActive && !workspaceData.some((workspace) => workspace.uuid === storedActive.uuid)) {
+          setActiveWorkspaceUuid(null)
+          setStoredActiveWorkspace(null)
+        }
+      })
+      .catch(() => notifyError('Failed to load workspaces.'))
+      .finally(() => {
+        if (current) setLoading(false)
+      })
+    return () => {
+      current = false
+    }
+  }, [])
+
+  const openWorkspace = (workspace: Workspace) => {
     setActiveWorkspaceUuid(workspace.uuid)
     setStoredActiveWorkspace(workspace)
-    notifySuccess('Workspace selected successfully.')
+    navigate('/boards')
   }
 
-  const handleDeleteWorkspace = (workspace: Workspace) => {
-    setWorkspaceToDelete(workspace)
+  const answerInvite = async (invite: WorkspaceInvite, accept: boolean) => {
+    setPendingInviteUuid(invite.uuid)
+    try {
+      if (accept) {
+        await acceptWorkspaceInvite(invite.uuid)
+        await reloadWorkspaces()
+        notifySuccess(`You joined ${invite.workspace.name}.`)
+      } else {
+        await rejectWorkspaceInvite(invite.uuid)
+        notifySuccess('Invite declined.')
+      }
+      setInvites((currentInvites) => currentInvites.filter((entry) => entry.uuid !== invite.uuid))
+    } catch {
+      if (!accept) notifyError('Failed to decline the invite.')
+    } finally {
+      setPendingInviteUuid(null)
+    }
   }
 
   return (
-    <Stack spacing={3}>
+    <Stack spacing={3} sx={{ maxWidth: 1200, mx: 'auto' }}>
       <PageHeader
+        compact
         title="Workspaces"
-        description="Switch workspace, manage members and invite people."
+        description="Each workspace has its own boards, knowledgebase and people. Click one to open its boards."
         actions={
-          <>
-            <Button component={RouterLink} to="/workspaces/invites" variant="outlined">
-              Received invites ({inviteCount})
-            </Button>
-            <Button component={RouterLink} to="/workspaces/create" variant="contained">
-              Add workspace
-            </Button>
-          </>
+          <Button component={RouterLink} to="/workspaces/create" variant="contained" startIcon={<AddRounded />}>
+            New workspace
+          </Button>
         }
       />
 
-      <SectionCard title="Your workspaces" description="Select an active workspace, edit its settings, or remove it.">
-        {loading ? (
-          <EmptyState title="Loading workspaces" description="One moment while your workspaces load." />
-        ) : workspaces.length === 0 ? (
-          <EmptyState
-            title="No workspaces yet"
-            description="Create your first workspace to start organising boards and knowledge."
-            actionLabel="Create workspace"
-            onAction={() => navigate('/workspaces/create')}
-          />
-        ) : (
-          <Grid container spacing={2.5}>
-            {workspaces.map((workspace) => {
-              const isOwner = user !== null && workspace.user?.uuid === user.uuid
+      {invites.length > 0 ? (
+        <PendingInvites
+          invites={invites}
+          pendingInviteUuid={pendingInviteUuid}
+          needsVerification={Boolean(user && !user.is_verified)}
+          onAccept={(invite) => void answerInvite(invite, true)}
+          onDecline={(invite) => void answerInvite(invite, false)}
+        />
+      ) : null}
 
-              return (
-                <Grid key={workspace.uuid} size={{ xs: 12, md: 6, lg: 4 }}>
-                  <WorkspaceCard
-                    workspace={workspace}
-                    isActive={workspace.uuid === activeWorkspaceUuid}
-                    isDeleting={pendingDeleteUuid === workspace.uuid}
-                    onSelect={handleSelectWorkspace}
-                    onDelete={isOwner ? handleDeleteWorkspace : undefined}
-                    onInvite={isOwner ? setWorkspaceToInvite : undefined}
-                  />
-                </Grid>
-              )
-            })}
-          </Grid>
-        )}
-      </SectionCard>
+      {loading ? (
+        <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 200 }}>
+          <CircularProgress aria-label="Loading workspaces" />
+        </Box>
+      ) : workspaces.length === 0 ? (
+        <EmptyState
+          title="No workspaces yet"
+          description="Create your first workspace to start organising boards and knowledge."
+          actionLabel="Create workspace"
+          onAction={() => navigate('/workspaces/create')}
+        />
+      ) : (
+        <WorkspacesTable
+          workspaces={workspaces}
+          activeWorkspaceUuid={activeWorkspaceUuid}
+          currentUserUuid={user?.uuid}
+          onOpen={openWorkspace}
+          onInvite={setWorkspaceToInvite}
+          onDelete={setWorkspaceToDelete}
+        />
+      )}
 
       {workspaceToInvite ? (
         <InviteWorkspaceMemberDialog workspace={workspaceToInvite} onClose={() => setWorkspaceToInvite(null)} />
@@ -129,46 +141,29 @@ export function WorkspacesPage() {
 
       <ConfirmDialog
         open={workspaceToDelete !== null}
-        title="Delete workspace?"
-        description={
-          workspaceToDelete
-            ? `This will permanently delete "${workspaceToDelete.name}" and its related records.`
-            : ''
-        }
+        title={`Delete ${workspaceToDelete?.name ?? 'workspace'}?`}
+        description="Its boards, tasks and knowledgebase will be deleted for everyone in it."
         confirmLabel="Delete workspace"
         confirmColor="error"
-        isLoading={workspaceToDelete !== null && pendingDeleteUuid === workspaceToDelete.uuid}
-        onClose={() => {
-          if (!pendingDeleteUuid) {
+        isLoading={deleting}
+        onClose={() => !deleting && setWorkspaceToDelete(null)}
+        onConfirm={async () => {
+          if (!workspaceToDelete) return
+          setDeleting(true)
+          try {
+            await deleteWorkspace(workspaceToDelete.uuid)
+            setWorkspaces((current) => current.filter((item) => item.uuid !== workspaceToDelete.uuid))
+            if (activeWorkspaceUuid === workspaceToDelete.uuid) {
+              setActiveWorkspaceUuid(null)
+              setStoredActiveWorkspace(null)
+            }
+            notifySuccess('Workspace deleted.')
             setWorkspaceToDelete(null)
+          } catch {
+            notifyError('Failed to delete the workspace.')
+          } finally {
+            setDeleting(false)
           }
-        }}
-        onConfirm={() => {
-          if (!workspaceToDelete) {
-            return
-          }
-
-          setPendingDeleteUuid(workspaceToDelete.uuid)
-
-          void deleteWorkspace(workspaceToDelete.uuid)
-            .then(() => {
-              const nextWorkspaces = workspaces.filter((item) => item.uuid !== workspaceToDelete.uuid)
-              setWorkspaces(nextWorkspaces)
-
-              if (activeWorkspaceUuid === workspaceToDelete.uuid) {
-                setActiveWorkspaceUuid(null)
-                setStoredActiveWorkspace(null)
-              }
-
-              notifySuccess('Workspace deleted successfully.')
-              setWorkspaceToDelete(null)
-            })
-            .catch(() => {
-              notifyError('Failed to delete the workspace.')
-            })
-            .finally(() => {
-              setPendingDeleteUuid(null)
-            })
         }}
       />
     </Stack>

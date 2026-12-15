@@ -28,15 +28,19 @@ export function UserAvatar({
   size = 28,
   showTooltip = true,
   emptyLabel = 'Unassigned',
+  square = false,
 }: {
   user?: { uuid: string; name: string } | null
   size?: number
   showTooltip?: boolean
   emptyLabel?: string
+  /** Rounded square, for things like workspaces rather than people. */
+  square?: boolean
 }) {
   const avatar = user ? (
     <Avatar
-      sx={{ width: size, height: size, fontSize: size * 0.4, fontWeight: 700, bgcolor: colourFor(user.uuid) }}
+      variant={square ? 'rounded' : 'circular'}
+      sx={{ width: size, height: size, fontSize: size * 0.4, fontWeight: 700, bgcolor: colourFor(user.uuid), borderRadius: square ? '8px' : undefined }}
       aria-label={user.name}
     >
       {initialsFor(user.name)}

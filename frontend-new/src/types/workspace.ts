@@ -10,6 +10,9 @@ export type Workspace = {
   name: string
   description: string
   user?: WorkspaceOwner
+  /** Members besides the owner; present on the workspace list. */
+  members_count?: number
+  boards_count?: number
   created_at: string
   updated_at: string
 }

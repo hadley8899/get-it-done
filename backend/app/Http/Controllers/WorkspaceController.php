@@ -24,7 +24,9 @@ class WorkspaceController extends Controller
     {
         $userId = AuthHelper::getLoggedInUserId();
 
-        return response()->json(new WorkspaceCollection(WorkspaceResource::collection(WorkspaceListService::workspacesForUser($userId))));
+        $workspaces = WorkspaceListService::workspacesForUser($userId)->loadCount(['members', 'boards']);
+
+        return response()->json(new WorkspaceCollection(WorkspaceResource::collection($workspaces)));
     }
 
     /**

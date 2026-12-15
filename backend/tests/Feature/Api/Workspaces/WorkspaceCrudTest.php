@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Api\Workspaces;
 
+use App\Models\Board;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceMember;
@@ -42,6 +43,21 @@ class WorkspaceCrudTest extends ApiTestCase
         $response->assertJsonFragment(['name' => $ownedWorkspace->name]);
         $response->assertJsonFragment(['name' => $memberWorkspace->name]);
         $response->assertJsonMissing(['name' => $excludedWorkspace->name]);
+    }
+
+    public function test_index_includes_member_and_board_counts(): void
+    {
+        $user = User::factory()->create();
+        Passport::actingAs($user);
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        WorkspaceMember::factory()->count(2)->create(['workspace_id' => $workspace->id]);
+        Board::factory()->count(3)->create(['workspace_id' => $workspace->id, 'user_id' => $user->id]);
+        Board::factory()->create(['workspace_id' => $workspace->id, 'user_id' => $user->id])->delete();
+
+        $this->getJson('/workspaces')
+            ->assertOk()
+            ->assertJsonPath('data.0.members_count', 2)
+            ->assertJsonPath('data.0.boards_count', 3);
     }
 
     public function test_store_creates_workspace_for_authenticated_user(): void
