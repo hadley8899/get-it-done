@@ -3,6 +3,7 @@ import { AttachFileRounded, ChatBubbleOutlineRounded, NotesRounded } from '@mui/
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { ReactNode } from 'react'
+import { useAuth } from '@/auth/AuthContext'
 import { UserAvatar } from '@/components/UserAvatar'
 import type { BoardTask } from '@/types/board'
 
@@ -21,11 +22,13 @@ function MetaIcon({ icon, label, count }: { icon: ReactNode; label: string; coun
  * Card content shared by the sortable card and the drag overlay.
  */
 export function BoardTaskCardBody({ task, isOverlay = false }: { task: BoardTask; isOverlay?: boolean }) {
+  const compact = useAuth().user?.preferences?.density === 'compact'
+
   return (
     <Paper
       elevation={0}
       sx={{
-        p: 1.5,
+        p: compact ? 1 : 1.5,
         borderRadius: '8px',
         border: '1px solid',
         borderColor: 'divider',
@@ -41,11 +44,12 @@ export function BoardTaskCardBody({ task, isOverlay = false }: { task: BoardTask
         variant="body2"
         sx={{
           fontWeight: 500,
-          lineHeight: 1.45,
-          mb: 1.25,
+          lineHeight: compact ? 1.35 : 1.45,
+          fontSize: compact ? 13 : undefined,
+          mb: compact ? 0.5 : 1.25,
           overflowWrap: 'anywhere',
           display: '-webkit-box',
-          WebkitLineClamp: 3,
+          WebkitLineClamp: compact ? 2 : 3,
           WebkitBoxOrient: 'vertical',
           overflow: 'hidden',
         }}
@@ -74,7 +78,7 @@ export function BoardTaskCardBody({ task, isOverlay = false }: { task: BoardTask
             </Typography>
           </Tooltip>
         ) : null}
-        <UserAvatar user={task.assigned_to} size={24} />
+        <UserAvatar user={task.assigned_to} size={compact ? 20 : 24} />
       </Stack>
     </Paper>
   )

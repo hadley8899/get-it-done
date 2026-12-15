@@ -36,6 +36,7 @@ import {
 import { useTheme } from '@mui/material/styles'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
+import { saveUserPreferences } from '@/services/userSettingsService'
 import { useColorMode } from '@/theme/colorMode'
 import { notifySuccess } from '@/services/toastService'
 import {
@@ -287,7 +288,11 @@ export function AppShell() {
               : (activeWorkspace?.name ?? (loadingWorkspaces ? 'Loading workspaces...' : 'Select workspace'))}
           </Button>
           <IconButton
-            onClick={toggleMode}
+            onClick={() => {
+              const next = mode === 'dark' ? 'light' : 'dark'
+              toggleMode()
+              void saveUserPreferences({ theme: next }).catch(() => undefined)
+            }}
             aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             sx={{ mr: 0.5 }}
           >

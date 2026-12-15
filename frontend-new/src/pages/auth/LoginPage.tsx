@@ -17,7 +17,7 @@ export function LoginPage() {
   const location = useLocation()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const searchParams = new URLSearchParams(location.search)
-  const returnUrl = searchParams.get('returnUrl') || '/dashboard'
+  const returnUrl = searchParams.get('returnUrl') || '/'
   const {
     register,
     handleSubmit,

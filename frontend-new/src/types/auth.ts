@@ -1,5 +1,28 @@
+export type ThemePreference = 'system' | 'light' | 'dark'
+export type Density = 'comfortable' | 'compact'
+export type LandingPage = 'dashboard' | 'last_board'
+
+export type UserPreferences = {
+  theme: ThemePreference
+  density: Density
+  landing_page: LandingPage
+  /** Board list names containing one of these count as finished in My work. */
+  done_words: string[]
+}
+
+export type UserSession = {
+  id: string
+  /** The browser's user agent, or "Unknown device" for sessions from before this was recorded. */
+  name: string
+  created_at: string | null
+  expires_at: string | null
+  is_current: boolean
+}
+
 export type LoggedInUser = {
   uuid: string
+  timezone?: string | null
+  preferences?: UserPreferences
   avatar: string
   created_at: string
   email: string

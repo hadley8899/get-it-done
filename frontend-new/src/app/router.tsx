@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router-dom'
 import { AppShell } from '@/components/AppShell'
+import { HomeRedirect } from '@/components/HomeRedirect'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
 import { PublicOnlyRoute } from '@/components/PublicOnlyRoute'
 
@@ -14,7 +15,7 @@ function page<Module extends Record<string, unknown>>(load: () => Promise<Module
 const router = createBrowserRouter([
   {
     path: '/',
-    element: <Navigate to="/dashboard" replace />,
+    element: <HomeRedirect />,
   },
   {
     path: '/',
@@ -42,8 +43,9 @@ const router = createBrowserRouter([
           { path: 'knowledgebase/category/create', lazy: page(() => import('@/pages/CreateKnowledgebaseCategoryPage'), 'CreateKnowledgebaseCategoryPage') },
           { path: 'knowledgebase/category/update/:uuid', lazy: page(() => import('@/pages/UpdateKnowledgebaseCategoryPage'), 'UpdateKnowledgebaseCategoryPage') },
           { path: 'knowledgebase/category/:uuid', lazy: page(() => import('@/pages/KnowledgebaseCategoryPage'), 'KnowledgebaseCategoryPage') },
-          { path: 'settings', lazy: page(() => import('@/pages/SettingsPage'), 'SettingsPage') },
-          { path: 'settings/user', lazy: page(() => import('@/pages/UserSettingsPage'), 'UserSettingsPage') },
+          { path: 'settings', element: <Navigate to="/settings/profile" replace /> },
+          { path: 'settings/user', element: <Navigate to="/settings/profile" replace /> },
+          { path: 'settings/:section', lazy: page(() => import('@/pages/SettingsPage'), 'SettingsPage') },
         ],
       },
     ],

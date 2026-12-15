@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { PropsWithChildren } from 'react'
 import { UNAUTHORIZED_EVENT } from '@/api/api'
 import { AuthContext } from '@/auth/AuthContext'
+import { useColorMode } from '@/theme/colorMode'
 import {
   clearStoredToken,
   clearStoredUser,
@@ -22,6 +23,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [token, setToken] = useState<string | null>(() => getStoredToken())
   const [user, setUser] = useState(() => getStoredUser())
   const [isInitializing, setIsInitializing] = useState(true)
+  const { setPreference: setThemePreference } = useColorMode()
 
   const clearSession = useCallback(async (options?: { skipRequest?: boolean }) => {
     if (!options?.skipRequest && token) {
@@ -47,8 +49,11 @@ export function AuthProvider({ children }: PropsWithChildren) {
     const currentUser = await me()
     setStoredUser(currentUser)
     setUser(currentUser)
+    if (currentUser.preferences?.theme) {
+      setThemePreference(currentUser.preferences.theme)
+    }
     return currentUser
-  }, [])
+  }, [setThemePreference])
 
   const login = useCallback(async (email: string, password: string) => {
     sessionStorage.removeItem(AUTH_EXPIRED_FLAG_KEY)

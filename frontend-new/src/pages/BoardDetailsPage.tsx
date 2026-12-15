@@ -28,6 +28,7 @@ import {
   updateBoard,
   updateBoardList,
 } from '@/services/boardService'
+import { forgetLastBoard, rememberLastBoard } from '@/services/lastBoardService'
 import { notifyError, notifySuccess } from '@/services/toastService'
 import { fetchWorkspaceMembers } from '@/services/workspaceService'
 import type { Board, BoardList, BoardTask } from '@/types/board'
@@ -107,6 +108,7 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
       .catch((error: { response?: { status?: number } }) => {
         if (!current) return
         if (error?.response?.status === 404) {
+          forgetLastBoard(uuid)
           notifyError('Board not found in the selected workspace.')
           navigate('/boards')
         } else {
@@ -127,6 +129,10 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
       current = false
     }
   }, [navigate, uuid, workspaceUuid])
+
+  useEffect(() => {
+    if (board) rememberLastBoard(uuid, activeWorkspace)
+  }, [activeWorkspace, board, uuid])
 
   const persistMove = useCallback(async (move: TaskMove) => {
     try {
