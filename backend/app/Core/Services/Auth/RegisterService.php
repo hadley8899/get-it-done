@@ -8,6 +8,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Laravel\Facades\Image;
 use Laravel\Passport\ClientRepository;
 use RuntimeException;
@@ -28,7 +29,7 @@ class RegisterService
         if ($avatar) {
             $imagePath = $avatar->store('profile', 'public');
 
-            Image::read(public_path("storage/$imagePath"))
+            Image::decodePath(Storage::disk('public')->path($imagePath))
                 ->cover(1000, 1000)
                 ->save();
             $imageArray = ['avatar' => $imagePath];

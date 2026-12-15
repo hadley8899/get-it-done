@@ -9,6 +9,7 @@ use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Illuminate\Support\Facades\Storage;
 use Intervention\Image\Laravel\Facades\Image;
 
 class UserUpdateService
@@ -47,7 +48,7 @@ class UserUpdateService
             if ($request->hasFile('avatar')) {
                 $imagePath = $request->file('avatar')?->store('profile', 'public');
 
-                Image::read(public_path("storage/$imagePath"))
+                Image::decodePath(Storage::disk('public')->path($imagePath))
                     ->cover(1000, 1000)
                     ->save();
 

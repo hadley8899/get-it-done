@@ -41,7 +41,7 @@ abstract class BoardService
             // Make sure the folder exists
             $disk->makeDirectory('board-images');
 
-            Image::read($image)
+            Image::decode($image)
                 ->scaleDown(self::MAX_IMAGE_WIDTH, self::MAX_IMAGE_HEIGHT)
                 ->save($disk->path($databasePath), quality: self::IMAGE_QUALITY);
 

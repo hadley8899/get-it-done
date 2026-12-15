@@ -113,14 +113,14 @@ class BoardImageUploadTest extends ApiTestCase
         $this->post("/boards/{$workspace->uuid}", [
             'name' => 'Wide Background',
             'description' => '',
-            'image' => UploadedFile::fake()->image('wide.png', 5000, 1500),
+            'image' => UploadedFile::fake()->image('wide.png', 4000, 400),
         ], ['Accept' => 'application/json'])->assertStatus(201);
 
         $board = $workspace->boards()->firstOrFail();
         [$width, $height] = getimagesize(Storage::disk('local')->path($board->image));
 
         $this->assertSame(3840, $width);
-        $this->assertSame(1152, $height);
+        $this->assertSame(384, $height);
     }
 
     public function test_update_with_remove_image_deletes_the_cover_and_restores_the_default(): void

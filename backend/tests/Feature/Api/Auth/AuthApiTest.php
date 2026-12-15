@@ -3,7 +3,9 @@
 namespace Tests\Feature\Api\Auth;
 
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
 use Tests\Feature\Api\ApiTestCase;
 
@@ -82,7 +84,23 @@ class AuthApiTest extends ApiTestCase
 			->assertJsonPath('data.email', $user->email)
 			->assertJsonPath('data.uuid', $user->uuid);
 	}
+
+	public function test_update_crops_uploaded_avatar_to_a_square(): void
+	{
+		Storage::fake('public');
+		$user = User::factory()->create();
+		Passport::actingAs($user);
+
+		$this->post('/user/update', [
+			'name' => 'Renamed User',
+			'email' => $user->email,
+			'avatar' => UploadedFile::fake()->image('me.jpg', 1600, 1200),
+		])->assertOk();
+
+		$user->refresh();
+		$this->assertSame('Renamed User', $user->name);
+		Storage::disk('public')->assertExists($user->avatar);
+		[$width, $height] = getimagesize(Storage::disk('public')->path($user->avatar));
+		$this->assertSame([1000, 1000], [$width, $height]);
+	}
 }
-
-
-
