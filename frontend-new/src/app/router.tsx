@@ -14,6 +14,7 @@ import { NotFoundPage } from '@/pages/NotFoundPage'
 import { SettingsPage } from '@/pages/SettingsPage'
 import { UserSettingsPage } from '@/pages/UserSettingsPage'
 import { TasksPage } from '@/pages/TasksPage'
+import { TaskDetailsPage } from '@/pages/TaskDetailsPage'
 import { UpdateWorkspacePage } from '@/pages/UpdateWorkspacePage'
 import { WorkspaceInvitesPage } from '@/pages/WorkspaceInvitesPage'
 import { WorkspacesPage } from '@/pages/WorkspacesPage'
@@ -47,6 +48,7 @@ const router = createBrowserRouter([
           { path: 'tasks/all', element: <TasksPage /> },
           { path: 'tasks/my-assigned-tasks', element: <TasksPage /> },
           { path: 'tasks/created-by-me', element: <TasksPage /> },
+          { path: 'tasks/:reference', element: <TaskDetailsPage /> },
           { path: 'boards', element: <BoardsPage /> },
           { path: 'boards/create', element: <CreateBoardPage /> },
           { path: 'boards/board-templates', element: <BoardTemplatesPage /> },

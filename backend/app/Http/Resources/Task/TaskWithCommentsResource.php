@@ -18,6 +18,13 @@ class TaskWithCommentsResource extends JsonResource
     {
         return [
             'uuid' => $this->uuid,
+            'reference' => $this->reference(),
+            'workspace_uuid' => $this->boardList->board->workspace->uuid,
+            'board' => [
+                'uuid' => $this->boardList->board->uuid,
+                'name' => $this->boardList->board->name,
+            ],
+            'list_name' => $this->boardList->name,
             'name' => $this->name,
             'hours_worked' => $this->hours_worked,
             'user' => new UserResource($this->user),

@@ -27,6 +27,7 @@ import { Controller, useForm } from 'react-hook-form'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
+import { Link as RouterLink } from 'react-router-dom'
 import { getStoredUser } from '@/services/authService'
 import type { BoardList } from '@/types/board'
 import type { TaskAttachment, TaskDetails } from '@/types/task'
@@ -407,6 +408,11 @@ export function TaskDialog({
                 <Typography variant="h3" sx={{ fontSize: '1.2rem' }}>
                   {task?.name}
                 </Typography>
+                {task?.reference ? (
+                  <Button component={RouterLink} to={'/tasks/' + task.reference} sx={{ alignSelf: 'flex-start', px: 0 }}>
+                    Open {task.reference} full page
+                  </Button>
+                ) : null}
                 <Typography variant="body2" color="text.secondary">
                   List: {activeBoardListName}
                   {typeof task?.hours_worked === 'number' ? ` | Hours: ${task.hours_worked}` : ''}

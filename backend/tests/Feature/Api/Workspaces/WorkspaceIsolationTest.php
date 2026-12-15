@@ -13,6 +13,29 @@ use Tests\Feature\Api\ApiTestCase;
 
 class WorkspaceIsolationTest extends ApiTestCase
 {
+    public function test_task_reference_is_stable_and_uses_workspace_permissions(): void
+    {
+        $owner = User::factory()->create();
+        $workspace = Workspace::factory()->create(['name' => 'CTS', 'user_id' => $owner->id]);
+        [$board, $list, $task] = $this->createBoard($workspace);
+        $reference = "CTS-{$task->id}";
+        $workspace->update(['name' => 'Renamed project']);
+
+        Passport::actingAs($owner);
+        $this->getJson("/boards/{$workspace->uuid}/{$board->uuid}/boardLists")
+            ->assertOk()->assertJsonFragment(['reference' => $reference]);
+        $this->getJson("/tasks/{$reference}")->assertOk()
+            ->assertJsonPath('uuid', $task->uuid)
+            ->assertJsonPath('reference', $reference)
+            ->assertJsonPath('board.uuid', $board->uuid)
+            ->assertJsonPath('list_name', $list->name);
+        $this->getJson("/tasks/{$task->uuid}")->assertOk()->assertJsonPath('reference', $reference);
+        $this->getJson("/tasks/OTHER-{$task->id}")->assertNotFound();
+
+        Passport::actingAs(User::factory()->create());
+        $this->getJson("/tasks/{$reference}")->assertNotFound();
+    }
+
     public function test_invited_members_can_access_only_their_shared_workspace(): void
     {
         Mail::fake();

@@ -28,7 +28,7 @@ class BoardListsWithTasksService
         // Get the board lists with tasks
         return BoardList::query()
             ->with(['tasks' => function ($query) {
-                $query->orderBy('position', 'asc');
+                $query->with('boardList.board.workspace')->orderBy('position', 'asc');
             }])
             ->where('board_id', '=', $board->id)
             ->orderBy('position')

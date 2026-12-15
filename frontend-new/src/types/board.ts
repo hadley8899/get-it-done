@@ -10,6 +10,7 @@ export type Board = {
 
 export type BoardTask = {
   uuid: string
+  reference: string
   name: string
   description: string
   position: number

@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Str;
 
 class Workspace extends Model
 {
@@ -18,6 +19,14 @@ class Workspace extends Model
         'name',
         'description',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (Workspace $workspace) {
+            $name = strtoupper(Str::ascii($workspace->name));
+            $workspace->task_prefix = substr(preg_replace('/[^A-Z0-9]/', '', $name), 0, 10) ?: 'TASK';
+        });
+    }
 
     /**
      * @return BelongsTo

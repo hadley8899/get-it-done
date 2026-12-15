@@ -1,4 +1,5 @@
-import { Card, Chip, Stack, Typography } from '@mui/material'
+import { Card, Chip, Link, Stack, Typography } from '@mui/material'
+import { Link as RouterLink } from 'react-router-dom'
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { BoardTask } from '@/types/board'
@@ -34,6 +35,17 @@ export function DraggableTaskCard({ task, onClick }: DraggableTaskCardProps) {
       onClick={onClick}
     >
       <Stack spacing={1}>
+        {task.reference ? (
+          <Link
+            component={RouterLink}
+            to={'/tasks/' + task.reference}
+            onClick={(event) => event.stopPropagation()}
+            variant="caption"
+            sx={{ alignSelf: 'flex-start', fontWeight: 700 }}
+          >
+            {task.reference}
+          </Link>
+        ) : null}
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
           <Typography sx={{ fontWeight: 600, flex: 1 }}>{task.name}</Typography>
           <span

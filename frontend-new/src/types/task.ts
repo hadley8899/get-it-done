@@ -24,6 +24,10 @@ export type TaskAttachment = {
 
 export type TaskDetails = {
   uuid: string
+  reference: string
+  workspace_uuid: string
+  board: { uuid: string; name: string }
+  list_name: string
   name: string
   description: string
   hours_worked: number

@@ -18,6 +18,7 @@ class TaskResource extends JsonResource
     {
         return [
             'uuid' => $this->uuid,
+            'reference' => $this->reference(),
             'name' => $this->name,
             'user' => new UserResource($this->user),
             'hours_worked' => $this->hours_worked,

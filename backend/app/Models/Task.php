@@ -19,7 +19,6 @@ class Task extends Model
     public const DONE = 'done';
 
     protected $fillable = [
-        'identifier',
         'user_id',
         'assigned_to',
         'board_list_id',
@@ -28,6 +27,23 @@ class Task extends Model
         'hours_worked',
         'position',
     ];
+
+    public function reference(): string
+    {
+        return ($this->boardList->board->workspace->task_prefix ?? 'TASK') . '-' . $this->id;
+    }
+
+    public function resolveRouteBindingQuery($query, $value, $field = null)
+    {
+        if ($field === 'uuid' && preg_match('/^([A-Z0-9]{1,10})-([1-9][0-9]{0,18})$/iD', $value, $matches)) {
+            return $query->whereKey($matches[2])->whereHas(
+                'boardList.board.workspace',
+                fn ($workspaces) => $workspaces->where('task_prefix', strtoupper($matches[1])),
+            );
+        }
+
+        return parent::resolveRouteBindingQuery($query, $value, $field);
+    }
 
     public static function statuses(): array
     {

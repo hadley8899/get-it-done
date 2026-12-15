@@ -191,7 +191,7 @@ export const createTask = async (
 }
 
 export const fetchTaskDetails = async (taskUuid: string) => {
-  const { data } = await api.get<TaskDetails>(`tasks/${taskUuid}`)
+  const { data } = await api.get<TaskDetails>(`tasks/${encodeURIComponent(taskUuid)}`)
   return data
 }
 
