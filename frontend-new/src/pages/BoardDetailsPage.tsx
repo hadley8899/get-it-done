@@ -12,7 +12,7 @@ import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EmptyState } from '@/components/EmptyState'
 import { TaskDialog } from '@/components/tasks/TaskDialog'
 import { useActiveWorkspace } from '@/hooks/useActiveWorkspace'
-import { useBoardCover } from '@/hooks/useBoardCover'
+import { MIN_BACKGROUND_WIDTH, useBoardCoverImage } from '@/hooks/useBoardCover'
 import { useBoardDragAndDrop, type TaskMove } from '@/hooks/useBoardDragAndDrop'
 import { getStoredUser } from '@/services/authService'
 import {
@@ -83,8 +83,9 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
   const [deletingList, setDeletingList] = useState(false)
   const openTaskReference = searchParams.get('task')
 
-  const coverUrl = useBoardCover(workspaceUuid, uuid, board?.has_cover, board?.image ?? board?.updated_at)
-  const background = board ? boardBackgroundCss(board, coverUrl) : null
+  const cover = useBoardCoverImage(workspaceUuid, uuid, board?.has_cover, board?.image ?? board?.updated_at)
+  const coverIsSharp = cover !== null && cover.width >= MIN_BACKGROUND_WIDTH
+  const background = board ? boardBackgroundCss(board, coverIsSharp ? cover.url : null) : null
 
   /** Refreshes the board without the full-page loading state, so edits don't flash. */
   const refreshLists = useCallback(async () => {
@@ -314,7 +315,7 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
         open={settingsOpen}
         board={board}
         boardLists={boardLists}
-        coverUrl={coverUrl}
+        cover={cover}
         canEditBoardDetails={canEditBoardDetails}
         isSaving={savingSettings}
         isDeletingBoard={deletingBoard}

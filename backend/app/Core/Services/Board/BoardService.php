@@ -11,11 +11,16 @@ use Intervention\Image\Laravel\Facades\Image;
 abstract class BoardService
 {
     /**
-     * Board images double as full-screen backgrounds, so keep them large enough to stay sharp.
+     * Board images double as full-screen backgrounds, so keep them large enough to stay sharp on 4K screens.
      */
-    protected const MAX_IMAGE_WIDTH = 2400;
+    protected const MAX_IMAGE_WIDTH = 3840;
 
-    protected const MAX_IMAGE_HEIGHT = 1600;
+    protected const MAX_IMAGE_HEIGHT = 2160;
+
+    /**
+     * Encoder quality for lossy formats; high enough that gradients and photos show no visible artefacts.
+     */
+    protected const IMAGE_QUALITY = 90;
 
     protected const DEFAULT_IMAGE = 'img/default-board-image.png';
 
@@ -38,7 +43,7 @@ abstract class BoardService
 
             Image::read($image)
                 ->scaleDown(self::MAX_IMAGE_WIDTH, self::MAX_IMAGE_HEIGHT)
-                ->save($disk->path($databasePath));
+                ->save($disk->path($databasePath), quality: self::IMAGE_QUALITY);
 
             $board->image = $databasePath;
         } elseif (!$board->image) {

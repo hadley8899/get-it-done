@@ -1,8 +1,9 @@
-import { Box, Button, Stack, Tooltip, Typography } from '@mui/material'
+import { Alert, Box, Button, Stack, Tooltip, Typography } from '@mui/material'
 import { AddPhotoAlternateOutlined, BlockRounded, CheckRounded } from '@mui/icons-material'
 import { useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { BOARD_BACKGROUND_PRESETS } from '@/components/boards/boardBackgrounds'
-import { notifyError } from '@/services/toastService'
+import { MIN_BACKGROUND_WIDTH, type BoardCoverImage } from '@/hooks/useBoardCover'
+import { notifyError, notifyToast } from '@/services/toastService'
 
 export type BackgroundChoice = {
   presetKey: string | null
@@ -12,7 +13,23 @@ export type BackgroundChoice = {
   removeImage: boolean
 }
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+function imageWidth(file: File) {
+  return new Promise<number>((resolve) => {
+    const url = URL.createObjectURL(file)
+    const image = new Image()
+    image.onload = () => {
+      resolve(image.naturalWidth)
+      URL.revokeObjectURL(url)
+    }
+    image.onerror = () => {
+      resolve(0)
+      URL.revokeObjectURL(url)
+    }
+    image.src = url
+  })
+}
+
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 
 function Swatch({
   label,
@@ -68,12 +85,12 @@ function Swatch({
  */
 export function BoardBackgroundPicker({
   value,
-  currentCoverUrl,
+  currentCover,
   disabled,
   onChange,
 }: {
   value: BackgroundChoice
-  currentCoverUrl: string | null
+  currentCover: BoardCoverImage | null
   disabled: boolean
   onChange: (value: BackgroundChoice) => void
 }) {
@@ -84,6 +101,8 @@ export function BoardBackgroundPicker({
     if (pendingUrl) URL.revokeObjectURL(pendingUrl)
   }, [pendingUrl])
 
+  const currentCoverUrl = currentCover?.url ?? null
+  const currentCoverTooSmall = currentCover !== null && !value.removeImage && !value.image && currentCover.width < MIN_BACKGROUND_WIDTH
   const imageUrl = pendingUrl ?? (value.removeImage ? null : currentCoverUrl)
   const usingImage = imageUrl !== null
 
@@ -116,9 +135,15 @@ export function BoardBackgroundPicker({
           <AddPhotoAlternateOutlined fontSize="small" />
         </Swatch>
       </Stack>
+      {currentCoverTooSmall ? (
+        <Alert severity="warning" sx={{ py: 0 }}>
+          The current image is only {currentCover.width}×{currentCover.height}px. It was saved before backgrounds were supported,
+          so it is too small to fill the board and is only used as the thumbnail. Upload a larger version to use it as the background.
+        </Alert>
+      ) : null}
       <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
         <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
-          Photos look best landscape, at least 1920px wide (JPG, PNG, WebP or GIF up to 5 MB).
+          Photos look best landscape, at least 1920px wide; up to 4K is kept (JPG, PNG, WebP or GIF up to 10 MB).
         </Typography>
         {usingImage ? (
           <Button size="small" color="inherit" disabled={disabled} onClick={() => onChange({ ...value, image: null, removeImage: Boolean(currentCoverUrl) })} sx={{ minHeight: 30 }}>
@@ -136,10 +161,19 @@ export function BoardBackgroundPicker({
           event.target.value = ''
           if (!file) return
           if (file.size > MAX_IMAGE_BYTES) {
-            notifyError('That image is larger than 5 MB. Please choose a smaller one.')
+            notifyError('That image is larger than 10 MB. Please choose a smaller one.')
             return
           }
           onChange({ ...value, image: file, removeImage: false })
+          void imageWidth(file).then((width) => {
+            if (width > 0 && width < MIN_BACKGROUND_WIDTH) {
+              notifyToast({
+                severity: 'warning',
+                message: `That image is only ${width}px wide, so it will be used as the board thumbnail but not as the background. Use one at least ${MIN_BACKGROUND_WIDTH}px wide.`,
+                duration: 9000,
+              })
+            }
+          })
         }}
       />
     </Stack>

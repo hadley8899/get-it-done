@@ -7,6 +7,7 @@ import { useForm } from 'react-hook-form'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { notifyError, notifySuccess } from '@/services/toastService'
 import { BoardBackgroundPicker, type BackgroundChoice } from '@/components/boards/BoardBackgroundPicker'
+import type { BoardCoverImage } from '@/hooks/useBoardCover'
 import { colorFromPresetKey, presetKeyFromColor } from '@/components/boards/boardBackgrounds'
 import type { Board, BoardList } from '@/types/board'
 
@@ -86,7 +87,7 @@ export function BoardSettingsDialog({
   open,
   board,
   boardLists,
-  coverUrl = null,
+  cover = null,
   canEditBoardDetails = true,
   isSaving = false,
   isDeletingBoard = false,
@@ -101,7 +102,7 @@ export function BoardSettingsDialog({
   open: boolean
   board: Board | null
   boardLists: BoardList[]
-  coverUrl?: string | null
+  cover?: BoardCoverImage | null
   canEditBoardDetails?: boolean
   isSaving?: boolean
   isDeletingBoard?: boolean
@@ -244,7 +245,7 @@ export function BoardSettingsDialog({
           />
           <BoardBackgroundPicker
             value={background}
-            currentCoverUrl={board?.has_cover ? coverUrl : null}
+            currentCover={board?.has_cover ? cover : null}
             disabled={!canEditBoardDetails || isSaving}
             onChange={setBackground}
           />
