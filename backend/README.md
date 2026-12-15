@@ -24,6 +24,12 @@ This project uses a dedicated `backend_test` database for backend tests. Do not 
 cp .env.testing.example .env.testing
 ```
 
+Then, once the containers are running, generate its app key:
+
+```bash
+docker compose exec backend php artisan key:generate --env=testing
+```
+
 2. Start Docker services:
 
 ```bash
@@ -47,5 +53,5 @@ docker compose exec backend php artisan test --filter=Workspace
 
 ### Host vs container DB settings
 
-- Host-run tests (default in `.env.testing.example`): `DB_HOST=127.0.0.1`, `DB_PORT=3307`
-- Container-run tests: `DB_HOST=db`, `DB_PORT=3306`
+- Container-run tests (default in `.env.testing.example`): `DB_HOST=db`, `DB_PORT=3306`
+- Host-run tests: `DB_HOST=127.0.0.1`, `DB_PORT` set to `DB_FORWARD_PORT` from the repo-root `.env` (default `3307`)

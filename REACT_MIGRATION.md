@@ -1,5 +1,7 @@
 # React Migration Plan
 
+> **Status:** Complete. The Angular `frontend/` was removed in commit `2946c3c` and `frontend-new/` is the only frontend. This document is kept as a record of the migration plan.
+
 ## Objective
 
 Migrate the frontend from the existing Angular application in `frontend/` to the new React + Vite application in `frontend-new/`, using MUI as the UI framework.

@@ -1,3 +1,8 @@
 /.idea
 /.vscode
 .env.production
+.DS_Store
+/.env
+/frontend-new/.env
+/backend/.env.testing
+/backend/.phpunit.cache

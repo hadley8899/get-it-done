@@ -2,20 +2,30 @@
 
 ## Project overview
 - Monorepo with two apps:
-- `backend/`: Laravel API (PHP 8.1+, Laravel 10, Passport auth guard).
-- `frontend/`: Angular app (Angular 17 CLI workspace).
+- `backend/`: Laravel API (PHP 8.4, Laravel 13, Passport 13 auth guard).
+- `frontend-new/`: React app (Vite, MUI, TypeScript). The old Angular `frontend/` has been removed.
 - Primary domain: task/workspace management with boards, board lists, tasks, knowledgebase, and workspace invites.
 
 ## Quick start (local development)
 
 ### Option 1: Docker Compose (Recommended)
 ```bash
-docker-compose up -d
-# Backend: http://localhost:8000
-# Frontend (new): http://localhost:5173 (run npm run dev in frontend-new after docker starts)
-# Database: MySQL on localhost:3307
-# Mailhog UI: http://localhost:8026
+cp .env.example .env   # optional: change host ports if they clash with other projects
+docker compose up -d
+cd frontend-new && npm install && npm run dev
+# Backend: http://localhost:8000      (BACKEND_PORT)
+# Frontend: http://localhost:5173     (FRONTEND_PORT)
+# Database: MySQL on localhost:3307   (DB_FORWARD_PORT)
+# Mailhog UI: http://localhost:8026   (MAILHOG_PORT)
 ```
+
+Host ports live in the repo-root `.env` (template: `.env.example`). `docker-compose.yml` and
+`frontend-new/vite.config.ts` both read it, so `FRONTEND_URL`, the Vite port and the default
+`VITE_API_URL` stay in sync. Vite uses `strictPort`, so a busy port fails loudly instead of drifting.
+
+The backend container entrypoint installs Composer deps, generates the app key, runs migrations
+and creates Passport keys and a personal access client when missing. The DB starts empty: register
+a user through the frontend.
 
 ### Option 2: Manual Setup
 
@@ -29,30 +39,30 @@ docker-compose up -d
 7. `php artisan serve` (default `http://127.0.0.1:8000`)
 
 Common backend commands:
-- `php artisan test`
+- `php artisan test` (see "Backend tests" below)
 - `php artisan route:list`
 - `php artisan migrate`
 - `php artisan db:seed`
 
 #### Frontend - React (`frontend-new/`)
 1. `npm install`
-2. Set `VITE_API_URL=http://localhost:8000` (or use default)
-3. `npm run dev` (opens `http://localhost:5173`)
+2. Optional: `cp .env.example .env` and set `VITE_API_URL` (defaults to `http://localhost:$BACKEND_PORT`)
+3. `npm run dev` (serves `http://localhost:$FRONTEND_PORT`, default 5173)
 
 Common frontend-new commands:
 - `npm run dev`
 - `npm run build`
 - `npm run lint`
 
-#### Frontend - Angular (`frontend/`)
-**Status**: Being replaced by React app in `frontend-new/`. Use the Angular app only for reference or as fallback.
-1. `npm install --legacy-peer-deps`
-2. `npm run start` (or `ng serve`)
-3. Open `http://localhost:4200`
-
-Common Angular commands:
-- `npm run build`
-- `npm run test`
+### Backend tests
+Tests use a dedicated `backend_test` database (created by `docker/mysql/init/`), never the dev DB.
+```bash
+cp backend/.env.testing.example backend/.env.testing
+docker compose exec backend php artisan key:generate --env=testing
+docker compose exec backend php artisan test
+```
+`.env.testing.example` targets the `db` service (`db:3306`) for in-container runs. Only switch to
+`127.0.0.1:$DB_FORWARD_PORT` if you run tests from the host.
 
 ## Architecture notes
 
@@ -66,7 +76,7 @@ Common Angular commands:
 ### Frontend conventions
 
 #### React Frontend (`frontend-new/`)
-**Status**: Primary frontend under active migration. New features and fixes should target this app.
+**Status**: The only frontend. All features and fixes target this app.
 
 Structure:
 - `src/api/` — Axios instance and request/response interceptors (auth headers, error handling, xdebug flags)
@@ -89,19 +99,9 @@ Key patterns:
 - Token stored in localStorage as `loggedInUser`
 - User data stored in localStorage as `userData`
 
-#### Angular Frontend (`frontend/`)
-**Status**: Being phased out. Reference only. Do not add new features here.
-- Feature modules under `frontend/src/app/modules/` (boards, tasks, workspaces, knowledgebase, settings, user)
-- Shared HTTP/API logic under `frontend/src/app/services/`
-- Interceptors for token/error/debug handling in `frontend/src/app/interceptors/`
-- Environment files:
-  - `frontend/src/environments/environment.ts` (dev API URL)
-  - `frontend/src/environments/environment.prod.ts` (prod API URL)
-
 ## Integration expectations
 - Frontend expects backend API base URL from environment config:
-  - React: `VITE_API_URL` (Vite environment variable, defaults to `http://localhost:8000`)
-  - Angular: `apiUrl` in environment files (legacy, being phased out)
+  - `VITE_API_URL` (Vite environment variable; defaults to `http://localhost:$BACKEND_PORT`, else `:8000`)
 - Backend CORS is currently permissive (`allowed_origins = ['*']`)
 - Auth guard for API is Passport (`config/auth.php` -> `guards.api.driver = passport`)
 - Request method spoofing: Frontend injects `_method` header for `PUT`, `PATCH`, `DELETE` requests (required for Laravel compatibility)
@@ -109,11 +109,11 @@ Key patterns:
 
 ## Legacy/maintenance context
 - Root `README.md` is older and still useful for high-level feature intent.
-- `backend/README.md` and `frontend/README.md` are mostly framework boilerplate.
+- `backend/README.md` is mostly framework boilerplate plus backend test notes.
+- The Angular `frontend/` was removed in commit `2946c3c`; use git history if you need to check old behaviour.
 - Known issues listed in root README:
 - knowledgebase sharing permissions
 - task assignment behavior
-- missing frontend flow for workspace invites
 - user verification gaps
 
 ## Working guidance for future agents
@@ -121,21 +121,21 @@ Key patterns:
 - Preserve existing module/service patterns in both backend and frontend.
 - When changing API contracts, update all affected layers:
   - Laravel request/resource/controller/service
-  - Frontend consumers in `frontend-new` (preferred) or `frontend` (legacy)
+  - Frontend consumers in `frontend-new`
 - Add or update tests when behavior changes:
   - Backend tests in `backend/tests/`
   - Frontend component/service tests where practical
 - If local URLs differ from defaults, align both sides:
-  - backend `.env` (`APP_URL`, `API_URL`)
-  - frontend environment `VITE_API_URL` (React) or `apiUrl` (Angular)
-- **React app is the migration target**: Direct new features to `frontend-new/` unless they are temporary Angular-only fixes
+  - repo-root `.env` host ports (`BACKEND_PORT`, `FRONTEND_PORT`, `DB_FORWARD_PORT`, `MAILHOG_PORT`)
+  - backend `.env` (`APP_URL`, `API_URL`) when running outside Docker
+  - `frontend-new/.env` `VITE_API_URL` only if the API is not on `localhost:$BACKEND_PORT`
 - **Error handling**: Use the `notifyError` service in `frontend-new/src/services/toastService.ts` for user-facing error messages
 - **Avoid browser dialogs**: Do not use `window.confirm` or `window.alert` in React app; use the `ConfirmDialog` component in `frontend-new/src/components/`
 
-## React migration notes (`frontend-new/`)
+## React frontend notes (`frontend-new/`)
 
 ### Status
-Migration is actively underway. Milestones 1–3 substantially complete. Phase 5 (Feature Migration) in progress with dashboard, workspaces, and boards already partially migrated. Reference `REACT_MIGRATION.md` for detailed phase breakdown.
+The Angular app has been removed and `frontend-new/` is the only frontend. `REACT_MIGRATION.md` is kept as a record of the migration plan.
 
 ### Project setup
 - **Build tool**: Vite (fast dev server and optimized builds)
@@ -181,8 +181,7 @@ Migration is actively underway. Milestones 1–3 substantially complete. Phase 5
 - **Form validation**: Use react-hook-form for all forms; reference existing form patterns in current pages.
 - **MUI styling**: Use `sx` prop and theme tokens from `src/theme/` rather than inline CSS or external stylesheets.
 
-### Migration checklist for each feature
-When migrating a feature from Angular:
+### Checklist for each feature
 1. Define routes in the app router
 2. Create API service functions (e.g., `boardService.ts`)
 3. Build list/index page
@@ -191,7 +190,6 @@ When migrating a feature from Angular:
 6. Build modals/dialogs for sub-flows
 7. Test auth guards and error handling
 8. Verify API contract compatibility with backend
-9. Cross-check with Angular implementation for feature parity
 
 ### Common pitfalls to avoid
 - Do not introduce `@tanstack/react-query` without explicit request and clear justification
@@ -199,10 +197,3 @@ When migrating a feature from Angular:
 - Do not use class-based components; stick to functional components with hooks
 - Do not create new global state libraries; use context or local state for now
 - Do not override MUI theme defaults without consulting existing theme (`src/theme/`)
-
-### Reference Angular implementation
-While the Angular app is being phased out, it remains valuable for:
-- Understanding feature requirements and edge cases
-- Reviewing form validation logic
-- Checking permission and guard patterns
-- Testing against similar user flows
