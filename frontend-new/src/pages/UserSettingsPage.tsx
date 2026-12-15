@@ -74,7 +74,6 @@ export function UserSettingsPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        eyebrow="Settings"
         title="User settings"
         description="Update your profile details and change your password."
       />

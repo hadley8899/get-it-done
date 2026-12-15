@@ -1,12 +1,11 @@
 import { Button, Grid, Stack } from '@mui/material'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router-dom'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { useAuth } from '@/auth/AuthContext'
 import { EmptyState } from '@/components/EmptyState'
 import { PageHeader } from '@/components/PageHeader'
 import { SectionCard } from '@/components/SectionCard'
-import { StatCard } from '@/components/StatCard'
 import { notifyError, notifySuccess } from '@/services/toastService'
 import {
   deleteWorkspace,
@@ -29,11 +28,6 @@ export function WorkspacesPage() {
   const [workspaceToDelete, setWorkspaceToDelete] = useState<Workspace | null>(null)
   const [workspaceToInvite, setWorkspaceToInvite] = useState<Workspace | null>(null)
   const [activeWorkspaceUuid, setActiveWorkspaceUuid] = useState<string | null>(() => getStoredActiveWorkspace()?.uuid ?? null)
-
-  const activeWorkspace = useMemo(
-    () => workspaces.find((workspace) => workspace.uuid === activeWorkspaceUuid) ?? null,
-    [activeWorkspaceUuid, workspaces],
-  )
 
   useEffect(() => {
     let isMounted = true
@@ -83,9 +77,8 @@ export function WorkspacesPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        eyebrow="Workspaces"
-        title="Workspace migration area"
-        description="The workspace route group is now backed by real Laravel data, local active-workspace selection, and invite visibility."
+        title="Workspaces"
+        description="Switch workspace, manage members and invite people."
         actions={
           <>
             <Button component={RouterLink} to="/workspaces/invites" variant="outlined">
@@ -98,25 +91,13 @@ export function WorkspacesPage() {
         }
       />
 
-      <Grid container spacing={2.5}>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <StatCard label="Workspaces" value={String(workspaces.length)} caption="Loaded from the current backend endpoint." />
-        </Grid>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <StatCard label="Active" value={activeWorkspace?.name ?? 'None'} tone="success" caption="Persisted in local storage for cross-page use." />
-        </Grid>
-        <Grid size={{ xs: 12, md: 4 }}>
-          <StatCard label="Invites" value={String(inviteCount)} tone="secondary" caption="Pending workspace invites for the current user." />
-        </Grid>
-      </Grid>
-
       <SectionCard title="Your workspaces" description="Select an active workspace, edit its settings, or remove it.">
         {loading ? (
-          <EmptyState title="Loading workspaces" description="Fetching the workspace list from the Laravel API." />
+          <EmptyState title="Loading workspaces" description="One moment while your workspaces load." />
         ) : workspaces.length === 0 ? (
           <EmptyState
             title="No workspaces yet"
-            description="Create your first workspace to start using the React migration flow."
+            description="Create your first workspace to start organising boards and knowledge."
             actionLabel="Create workspace"
             onAction={() => navigate('/workspaces/create')}
           />

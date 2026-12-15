@@ -12,6 +12,7 @@ import {
   RefreshRounded,
   SettingsRounded,
   WorkspacesRounded,
+  TaskAltRounded,
 } from '@mui/icons-material'
 import {
   Avatar,
@@ -53,7 +54,7 @@ const navigationItems = [
   { label: 'Settings', to: '/settings', icon: <SettingsRounded /> },
 ]
 
-const drawerWidth = 290
+const drawerWidth = 240
 
 export function AppShell() {
   const { user } = useAuth()
@@ -89,6 +90,10 @@ export function AppShell() {
     if (location.pathname.startsWith('/tasks')) return 'Tasks'
     return 'Dashboard'
   }, [location.pathname])
+
+  useEffect(() => {
+    document.title = `${pageTitle} · Get It Done`
+  }, [pageTitle])
 
   useEffect(() => {
     const handleWorkspaceChanged = () => {
@@ -158,17 +163,8 @@ export function AppShell() {
   }
 
   const drawerContent = (
-    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: 2, py: 3 }}>
-      <Stack spacing={0.5} sx={{ px: 1.5, pb: 3 }}>
-        <Typography variant="overline" sx={{ letterSpacing: 4, color: 'text.secondary' }}>
-          GET IT DONE
-        </Typography>
-        <Typography variant="h6" sx={{ fontWeight: 800 }}>
-          Workspace
-        </Typography>
-      </Stack>
-
-      <List sx={{ display: 'grid', gap: 1 }}>
+    <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column', px: 1.5, py: 2 }}>
+      <List sx={{ display: 'grid', gap: 0.25 }}>
         {navigationItems.map((item) => {
           const active = location.pathname === item.to || location.pathname.startsWith(`${item.to}/`)
 
@@ -183,15 +179,19 @@ export function AppShell() {
                 }
               }}
               sx={{
-                borderRadius: 3,
+                borderRadius: '8px',
+                py: 0.75,
                 ...(active
                   ? {
                       backgroundColor: (themeValue) => themeValue.palette.action.selected,
+                      color: 'primary.main',
+                      '& .MuiListItemIcon-root': { color: 'primary.main' },
+                      '& .MuiListItemText-primary': { fontWeight: 700 },
                     }
                   : {}),
               }}
             >
-              <ListItemIcon sx={{ minWidth: 42 }}>{item.icon}</ListItemIcon>
+              <ListItemIcon sx={{ minWidth: 36 }}>{item.icon}</ListItemIcon>
               <ListItemText primary={item.label} />
             </ListItemButton>
           )
@@ -212,7 +212,7 @@ export function AppShell() {
         </Typography>
       </Stack>
 
-      <Button component={NavLink} to="/user/logout" color="error" startIcon={<LogoutRounded />} sx={{ justifyContent: 'flex-start', borderRadius: 3 }}>
+      <Button component={NavLink} to="/user/logout" color="error" startIcon={<LogoutRounded />} sx={{ justifyContent: 'flex-start' }}>
         Log out
       </Button>
     </Box>
@@ -233,18 +233,24 @@ export function AppShell() {
           zIndex: (themeValue) => themeValue.zIndex.drawer + 1,
         }}
       >
-        <Toolbar sx={{ minHeight: { xs: 64, md: 72 } }}>
+        <Toolbar sx={{ minHeight: { xs: 56, md: 60 } }}>
           {!isDesktop ? (
             <IconButton onClick={() => setMobileOpen((prev) => !prev)} size="large">
               <MenuRounded />
             </IconButton>
           ) : null}
-          <Stack spacing={0.25} sx={{ ml: isDesktop ? 0 : 1 }}>
-            <Typography variant="overline" sx={{ letterSpacing: 3, color: 'text.secondary' }}>
-              GET IT DONE
-            </Typography>
-            <Typography variant="h6" sx={{ fontWeight: 800 }}>
-              {pageTitle}
+          <Stack
+            component={NavLink}
+            to="/dashboard"
+            direction="row"
+            spacing={1}
+            sx={{ ml: isDesktop ? 0 : 1, alignItems: 'center', color: 'text.primary', textDecoration: 'none' }}
+          >
+            <Box sx={{ width: 28, height: 28, borderRadius: '8px', bgcolor: 'primary.main', color: 'primary.contrastText', display: 'grid', placeItems: 'center' }}>
+              <TaskAltRounded sx={{ fontSize: 18 }} />
+            </Box>
+            <Typography sx={{ fontWeight: 800, fontSize: 17, letterSpacing: '-0.01em', display: { xs: 'none', sm: 'block' } }}>
+              Get It Done
             </Typography>
           </Stack>
           <Box sx={{ flexGrow: 1 }} />
@@ -292,7 +298,7 @@ export function AppShell() {
               <Typography variant="body2" sx={{ display: { xs: 'none', sm: 'block' }, fontWeight: 600 }}>
                 {user.name}
               </Typography>
-              <Avatar src={avatarUrl} sx={{ width: 36, height: 36 }}>
+              <Avatar src={avatarUrl} sx={{ width: 32, height: 32 }}>
                 {user.name.charAt(0).toUpperCase()}
               </Avatar>
             </Stack>
@@ -357,7 +363,7 @@ export function AppShell() {
             },
           }}
         >
-          <Toolbar sx={{ minHeight: { xs: 64, md: 72 } }} />
+          <Toolbar sx={{ minHeight: { xs: 56, md: 60 } }} />
           {drawerContent}
         </Drawer>
       </Box>
@@ -372,7 +378,7 @@ export function AppShell() {
           width: { lg: `calc(100% - ${drawerWidth}px)` },
         }}
       >
-        <Toolbar sx={{ minHeight: { xs: 64, md: 72 } }} />
+        <Toolbar sx={{ minHeight: { xs: 56, md: 60 } }} />
         <Box sx={{ mt: 1 }}>
           <Outlet />
         </Box>

@@ -10,6 +10,7 @@ use App\Http\Controllers\KnowledgebaseItemsController;
 use App\Http\Controllers\TaskCommentController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskAttachmentController;
+use App\Http\Controllers\MyWorkController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceMembersController;
 use App\Http\Middleware\EnsureResourceOwner;
@@ -107,6 +108,8 @@ Route::middleware(['auth:api'])->group(function () {
             Route::delete('{workspace:uuid}', [WorkspaceController::class, 'destroy'])->name('workspaces.destroy');
         });
     });
+
+    Route::get('my-work', MyWorkController::class)->name('my-work');
 
     Route::prefix('tasks/{task:uuid}')->middleware(EnsureWorkspaceAccess::class)->scopeBindings()->group(function () {
         Route::get('', [TaskController::class, 'show'])->name('tasks.show');

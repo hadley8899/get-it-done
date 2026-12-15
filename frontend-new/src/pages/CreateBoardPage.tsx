@@ -57,13 +57,12 @@ export function CreateBoardPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        eyebrow="Boards"
         title="Create board"
         description={`Create a new board inside ${activeWorkspace.name}.`}
       />
       <FormCard title="Board details" description="Optionally apply a board template during creation.">
         {loadingTemplates ? (
-          <EmptyState title="Loading templates" description="Fetching board templates from the Laravel API." />
+          <EmptyState title="Loading templates" description="One moment while your templates load." />
         ) : (
           <BoardForm
             templates={templates}

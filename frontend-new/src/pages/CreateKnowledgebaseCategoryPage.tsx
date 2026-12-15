@@ -28,7 +28,6 @@ export function CreateKnowledgebaseCategoryPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        eyebrow="Knowledgebase"
         title="Create category"
         description={`Create a top-level knowledgebase category inside ${activeWorkspace.name}.`}
       />

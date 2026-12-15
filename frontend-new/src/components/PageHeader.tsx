@@ -1,14 +1,12 @@
-import { Chip, Stack, Typography } from '@mui/material'
+import { Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 
 export function PageHeader({
-  eyebrow,
   title,
   description,
   actions,
   compact = false,
 }: {
-  eyebrow?: string
   title: string
   description?: string
   actions?: ReactNode
@@ -21,8 +19,7 @@ export function PageHeader({
       sx={{ justifyContent: 'space-between', alignItems: { xs: 'flex-start', md: compact ? 'center' : 'flex-end' } }}
     >
       <Stack spacing={compact ? 0.75 : 1.25}>
-        {eyebrow ? <Chip label={eyebrow} size={compact ? 'small' : 'medium'} color="primary" variant="outlined" sx={{ alignSelf: 'flex-start' }} /> : null}
-        <Typography variant="h1" sx={{ fontSize: compact ? { xs: '1.9rem', md: '2.25rem' } : { xs: '2.3rem', md: '3rem' }, lineHeight: 1.1, maxWidth: 760 }}>
+        <Typography variant="h1" sx={{ fontSize: compact ? { xs: '1.4rem', md: '1.6rem' } : { xs: '1.6rem', md: '1.85rem' }, lineHeight: 1.2, maxWidth: 760 }}>
           {title}
         </Typography>
         {description ? <Typography color="text.secondary" variant={compact ? 'body2' : 'body1'} sx={{ maxWidth: 760 }}>{description}</Typography> : null}

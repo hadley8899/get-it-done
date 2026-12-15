@@ -30,7 +30,7 @@ export function LoginPage() {
     <Box sx={{ minHeight: 'calc(100vh - 160px)', display: 'grid', placeItems: 'center', py: 6 }}>
       <FormCard
         title="Sign in"
-        description="Use your existing Laravel account to access the React migration app."
+        description="Welcome back. Sign in to pick up where you left off."
         footer={
           <FormActions>
             <Link component={RouterLink} to="/user/register" underline="hover">

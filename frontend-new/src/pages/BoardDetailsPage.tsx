@@ -2,11 +2,13 @@ import { Box, CircularProgress, Stack } from '@mui/material'
 import { DndContext, DragOverlay } from '@dnd-kit/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { AddBoardColumn } from '@/components/boards/AddBoardColumn'
 import { BoardColumn } from '@/components/boards/BoardColumn'
 import { BoardSettingsDialog } from '@/components/boards/BoardSettingsDialog'
 import { BoardTaskCardBody } from '@/components/boards/BoardTaskCard'
 import { BoardToolbar, UNASSIGNED_FILTER } from '@/components/boards/BoardToolbar'
 import { boardBackgroundCss } from '@/components/boards/boardBackgrounds'
+import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EmptyState } from '@/components/EmptyState'
 import { TaskDialog } from '@/components/tasks/TaskDialog'
 import { useActiveWorkspace } from '@/hooks/useActiveWorkspace'
@@ -77,6 +79,8 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [savingSettings, setSavingSettings] = useState(false)
   const [deletingBoard, setDeletingBoard] = useState(false)
+  const [listToDelete, setListToDelete] = useState<BoardList | null>(null)
+  const [deletingList, setDeletingList] = useState(false)
   const openTaskReference = searchParams.get('task')
 
   const coverUrl = useBoardCover(workspaceUuid, uuid, board?.has_cover, board?.image ?? board?.updated_at)
@@ -169,6 +173,41 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
     }
   }
 
+  const handleCreateList = async (name: string) => {
+    try {
+      await createBoardList(workspaceUuid, uuid, { name })
+      await refreshLists()
+    } catch (error) {
+      notifyError('Could not add the column.')
+      throw error
+    }
+  }
+
+  const handleRenameList = async (listUuid: string, name: string) => {
+    setBoardLists((lists) => lists.map((list) => (list.uuid === listUuid ? { ...list, name } : list)))
+    try {
+      await updateBoardList(workspaceUuid, uuid, listUuid, { name })
+    } catch {
+      notifyError('Could not rename the column.')
+      await refreshLists()
+    }
+  }
+
+  const handleMoveList = async (listUuid: string, direction: -1 | 1) => {
+    const index = boardLists.findIndex((list) => list.uuid === listUuid)
+    const target = index + direction
+    if (index === -1 || target < 0 || target >= boardLists.length) return
+    const reordered = [...boardLists]
+    ;[reordered[index], reordered[target]] = [reordered[target], reordered[index]]
+    setBoardLists(reordered)
+    try {
+      await reorderBoardLists(workspaceUuid, uuid, reordered.map((list) => list.uuid))
+    } catch {
+      notifyError('Could not move the column.')
+      await refreshLists()
+    }
+  }
+
   if (loading || !board) {
     return (
       <Box sx={{ display: 'grid', placeItems: 'center', minHeight: 320 }}>
@@ -184,7 +223,7 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
         mx: { xs: -2, md: -4 },
         mt: { xs: -4, md: -5 },
         mb: { xs: -3, md: -4 },
-        height: { xs: 'calc(100vh - 64px)', md: 'calc(100vh - 72px)' },
+        height: { xs: 'calc(100vh - 56px)', md: 'calc(100vh - 60px)' },
         background: background ?? undefined,
         overflow: 'hidden',
       }}
@@ -207,47 +246,67 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
         onBackground={Boolean(background)}
       />
 
-      {boardLists.length === 0 ? (
-        <Box sx={{ px: { xs: 2, md: 3 } }}>
-          <Box sx={{ bgcolor: 'background.paper', borderRadius: '12px', px: 3, maxWidth: 560 }}>
-            <EmptyState
-              title="No lists yet"
-              description="Add lists such as To do, In progress and Done to start organising work on this board."
-              actionLabel="Add lists"
-              onAction={() => setSettingsOpen(true)}
-            />
-          </Box>
-        </Box>
-      ) : (
-        <DndContext
-          sensors={dnd.sensors}
-          collisionDetection={dnd.collisionDetection}
-          onDragStart={dnd.onDragStart}
-          onDragOver={dnd.onDragOver}
-          onDragEnd={dnd.onDragEnd}
-          onDragCancel={dnd.onDragCancel}
+      <DndContext
+        sensors={dnd.sensors}
+        collisionDetection={dnd.collisionDetection}
+        onDragStart={dnd.onDragStart}
+        onDragOver={dnd.onDragOver}
+        onDragEnd={dnd.onDragEnd}
+        onDragCancel={dnd.onDragCancel}
+      >
+        <Stack
+          direction="row"
+          spacing={1.5}
+          sx={{ flex: 1, minHeight: 0, overflowX: 'auto', px: { xs: 2, md: 3 }, pb: 2, pt: background ? 2 : 0.5, alignItems: 'flex-start' }}
         >
-          <Stack
-            direction="row"
-            spacing={1.5}
-            sx={{ flex: 1, minHeight: 0, overflowX: 'auto', px: { xs: 2, md: 3 }, pb: 2, pt: background ? 2 : 0.5, alignItems: 'flex-start' }}
-          >
-            {boardLists.map((list) => (
-              <BoardColumn
-                key={list.uuid}
-                list={list}
-                visibleTasks={visibleTasksByList[list.uuid] ?? []}
-                translucent={Boolean(background)}
-                onOpenTask={(task) => openTask(task.reference)}
-                onCreateTask={handleCreateTask}
-              />
-            ))}
-          </Stack>
-          <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>
-            {dnd.activeTask ? <Box sx={{ width: 272 }}><BoardTaskCardBody task={dnd.activeTask} isOverlay /></Box> : null}
-          </DragOverlay>
-        </DndContext>
-      )}
+          {boardLists.map((list, index) => (
+            <BoardColumn
+              key={list.uuid}
+              list={list}
+              canMoveLeft={index > 0}
+              canMoveRight={index < boardLists.length - 1}
+              onRenameList={(listUuid, name) => void handleRenameList(listUuid, name)}
+              onMoveList={(listUuid, direction) => void handleMoveList(listUuid, direction)}
+              onDeleteList={setListToDelete}
+              visibleTasks={visibleTasksByList[list.uuid] ?? []}
+              translucent={Boolean(background)}
+              onOpenTask={(task) => openTask(task.reference)}
+              onCreateTask={handleCreateTask}
+            />
+          ))}
+          <AddBoardColumn translucent={Boolean(background)} onCreate={handleCreateList} />
+        </Stack>
+        <DragOverlay dropAnimation={{ duration: 180, easing: 'cubic-bezier(0.2, 0, 0, 1)' }}>
+          {dnd.activeTask ? <Box sx={{ width: 272 }}><BoardTaskCardBody task={dnd.activeTask} isOverlay /></Box> : null}
+        </DragOverlay>
+      </DndContext>
+
+      <ConfirmDialog
+        open={listToDelete !== null}
+        title={`Delete the ${listToDelete?.name ?? ''} column?`}
+        description={
+          listToDelete?.tasks.length
+            ? `Its ${listToDelete.tasks.length} task${listToDelete.tasks.length === 1 ? '' : 's'} will be deleted too.`
+            : 'The column is empty.'
+        }
+        confirmLabel="Delete column"
+        confirmColor="error"
+        isLoading={deletingList}
+        onClose={() => !deletingList && setListToDelete(null)}
+        onConfirm={async () => {
+          if (!listToDelete) return
+          setDeletingList(true)
+          try {
+            await deleteBoardList(workspaceUuid, uuid, listToDelete.uuid)
+            await refreshLists()
+            setListToDelete(null)
+          } catch {
+            notifyError('Could not delete the column.')
+          } finally {
+            setDeletingList(false)
+          }
+        }}
+      />
 
       <TaskDialog reference={openTaskReference} onClose={() => openTask(null)} onChanged={() => void refreshLists()} />
 

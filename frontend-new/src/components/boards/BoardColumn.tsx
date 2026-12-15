@@ -1,8 +1,9 @@
-import { Box, Button, Stack, TextField, Typography } from '@mui/material'
+import { Box, Button, Stack, TextField } from '@mui/material'
 import { AddRounded } from '@mui/icons-material'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useState } from 'react'
+import { BoardColumnHeader } from '@/components/boards/BoardColumnHeader'
 import { BoardTaskCard } from '@/components/boards/BoardTaskCard'
 import type { BoardList, BoardTask } from '@/types/board'
 
@@ -83,14 +84,24 @@ export function BoardColumn({
   list,
   visibleTasks,
   translucent,
+  canMoveLeft,
+  canMoveRight,
   onOpenTask,
   onCreateTask,
+  onRenameList,
+  onMoveList,
+  onDeleteList,
 }: {
   list: BoardList
   visibleTasks: BoardTask[]
   translucent: boolean
   onOpenTask: (task: BoardTask) => void
+  canMoveLeft: boolean
+  canMoveRight: boolean
   onCreateTask: (listUuid: string, name: string) => Promise<void>
+  onRenameList: (listUuid: string, name: string) => void
+  onMoveList: (listUuid: string, direction: -1 | 1) => void
+  onDeleteList: (list: BoardList) => void
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: list.uuid })
   const hiddenCount = list.tasks.length - visibleTasks.length
@@ -113,18 +124,15 @@ export function BoardColumn({
         transition: 'outline-color 120ms ease',
       }}
     >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', px: 1.5, pt: 1.5, pb: 1 }}>
-        <Typography
-          variant="caption"
-          sx={{ fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'text.secondary' }}
-          noWrap
-        >
-          {list.name}
-        </Typography>
-        <Typography variant="caption" sx={{ color: 'text.secondary', fontWeight: 600 }}>
-          {hiddenCount > 0 ? `${visibleTasks.length} of ${list.tasks.length}` : list.tasks.length}
-        </Typography>
-      </Stack>
+      <BoardColumnHeader
+        name={list.name}
+        count={hiddenCount > 0 ? `${visibleTasks.length} of ${list.tasks.length}` : String(list.tasks.length)}
+        canMoveLeft={canMoveLeft}
+        canMoveRight={canMoveRight}
+        onRename={(name) => onRenameList(list.uuid, name)}
+        onMove={(direction) => onMoveList(list.uuid, direction)}
+        onDelete={() => onDeleteList(list)}
+      />
 
       <SortableContext id={list.uuid} items={visibleTasks.map((task) => task.uuid)} strategy={verticalListSortingStrategy}>
         <Stack

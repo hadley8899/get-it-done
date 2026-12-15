@@ -54,7 +54,6 @@ export function KnowledgebasePage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        eyebrow="Knowledgebase"
         title="Knowledgebase Categories"
         description={activeWorkspace?.name ? `Workspace: ${activeWorkspace.name}` : 'Select a workspace to manage knowledgebase categories.'}
         actions={
@@ -71,7 +70,7 @@ export function KnowledgebasePage() {
             description="Select a workspace from the top bar before using the knowledgebase."
           />
         ) : loading ? (
-          <EmptyState title="Loading categories" description="Fetching knowledgebase categories from the Laravel API." />
+          <EmptyState title="Loading categories" description="One moment while your categories load." />
         ) : categories.length === 0 ? (
           <EmptyState
             title="No categories yet"

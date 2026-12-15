@@ -8,7 +8,7 @@ export function SettingsPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="Settings" title="Settings" description="Manage your account and preferences." />
+      <PageHeader title="Settings" description="Manage your account and preferences." />
       <SectionCard title="User" description="Update profile details and change your password.">
         <Button variant="contained" onClick={() => navigate('/settings/user')}>
           Open user settings

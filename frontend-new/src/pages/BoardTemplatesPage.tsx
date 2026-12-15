@@ -203,7 +203,6 @@ export function BoardTemplatesPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        eyebrow="Boards"
         title="Board templates"
         description="Create reusable board list blueprints and maintain template items order."
         actions={

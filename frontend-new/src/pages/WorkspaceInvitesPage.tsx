@@ -43,9 +43,8 @@ export function WorkspaceInvitesPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        eyebrow="Workspaces"
         title="Workspace invites"
-        description="Review and respond to pending workspace invitations using the existing Laravel invite endpoints."
+        description="Accept or decline invitations to join other workspaces."
       />
       {user && !user.is_verified && invites.length > 0 ? (
         <Alert severity="info">Open the verification email to verify your address, then return here to accept your invitation.</Alert>

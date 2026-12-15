@@ -62,7 +62,7 @@ export function UpdateKnowledgebaseCategoryPage() {
   }
 
   if (loading) {
-    return <EmptyState title="Loading category" description="Fetching category details from the Laravel API." />
+    return <EmptyState title="Loading category" description="One moment." />
   }
 
   if (!category) {
@@ -71,7 +71,7 @@ export function UpdateKnowledgebaseCategoryPage() {
 
   return (
     <Stack spacing={3}>
-      <PageHeader eyebrow="Knowledgebase" title={`Update ${category.name}`} description="Edit the knowledgebase category fields." />
+      <PageHeader title={`Update ${category.name}`} description="Edit the knowledgebase category fields." />
       <FormCard title="Category details" description="Update the category name and description.">
         <KnowledgebaseCategoryForm
           defaultValues={{

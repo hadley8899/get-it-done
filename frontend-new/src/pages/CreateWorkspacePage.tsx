@@ -12,9 +12,8 @@ export function CreateWorkspacePage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        eyebrow="Workspaces"
         title="Create workspace"
-        description="This React form now writes directly to the existing Laravel workspace endpoint."
+        description="A workspace holds boards, knowledgebases and the people you work with."
       />
       <FormCard title="Workspace details" description="Create a new workspace and make it your active workspace immediately.">
         <WorkspaceForm

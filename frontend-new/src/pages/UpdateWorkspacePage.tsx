@@ -67,9 +67,8 @@ export function UpdateWorkspacePage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        eyebrow="Workspaces"
         title={`Update ${workspace.name}`}
-        description="Edit workspace details and manage existing members using the current Laravel endpoints."
+        description="Edit workspace details and manage its members."
       />
       <FormCard title="Workspace settings" description="Update the workspace name and description.">
         <WorkspaceForm

@@ -53,22 +53,22 @@ export const createAppTheme = (mode: 'light' | 'dark') => createTheme({
       },
     },
   shape: {
-    borderRadius: 14,
+    borderRadius: 8,
   },
   typography: {
     fontFamily: '"Helvetica Neue", Helvetica, Arial, sans-serif',
     h1: {
-      fontSize: '2.8rem',
-      fontWeight: 700,
-      letterSpacing: '-0.03em',
-    },
-    h2: {
-      fontSize: '2rem',
+      fontSize: '1.75rem',
       fontWeight: 700,
       letterSpacing: '-0.02em',
     },
+    h2: {
+      fontSize: '1.4rem',
+      fontWeight: 700,
+      letterSpacing: '-0.01em',
+    },
     h3: {
-      fontSize: '1.25rem',
+      fontSize: '1.1rem',
       fontWeight: 700,
     },
     button: {
@@ -100,9 +100,9 @@ export const createAppTheme = (mode: 'light' | 'dark') => createTheme({
     MuiCard: {
       styleOverrides: {
         root: {
-          borderRadius: 18,
-          border: mode === 'dark' ? '1px solid rgba(230, 237, 245, 0.12)' : '1px solid rgba(19, 34, 56, 0.08)',
-          boxShadow: mode === 'dark' ? '0 18px 48px rgba(0, 0, 0, 0.4)' : '0 18px 48px rgba(19, 34, 56, 0.08)',
+          borderRadius: 12,
+          border: mode === 'dark' ? '1px solid rgba(230, 237, 245, 0.12)' : '1px solid rgba(19, 34, 56, 0.1)',
+          boxShadow: mode === 'dark' ? '0 1px 2px rgba(0, 0, 0, 0.4)' : '0 1px 2px rgba(19, 34, 56, 0.06)',
         },
       },
     },
@@ -112,18 +112,21 @@ export const createAppTheme = (mode: 'light' | 'dark') => createTheme({
       },
       styleOverrides: {
         root: {
-          borderRadius: 999,
-          paddingInline: 18,
-          minHeight: 42,
+          borderRadius: 8,
+          paddingInline: 14,
+          minHeight: 36,
+        },
+        sizeSmall: {
+          minHeight: 30,
+          paddingInline: 10,
         },
       },
     },
     MuiChip: {
       styleOverrides: {
         root: {
-          borderRadius: 999,
-          fontWeight: 700,
-          letterSpacing: '0.01em',
+          borderRadius: 6,
+          fontWeight: 600,
         },
       },
     },
@@ -137,7 +140,7 @@ export const createAppTheme = (mode: 'light' | 'dark') => createTheme({
     MuiOutlinedInput: {
       styleOverrides: {
         root: {
-          borderRadius: 16,
+          borderRadius: 8,
           backgroundColor: mode === 'dark' ? 'rgba(26, 35, 48, 0.95)' : 'rgba(255, 253, 248, 0.9)',
         },
       },
@@ -145,7 +148,7 @@ export const createAppTheme = (mode: 'light' | 'dark') => createTheme({
     MuiAlert: {
       styleOverrides: {
         root: {
-          borderRadius: 16,
+          borderRadius: 8,
         },
       },
     },

@@ -50,3 +50,22 @@ export type TaskDetails = {
   created_at: string
   updated_at: string
 }
+
+export type MyWorkTask = {
+  uuid: string
+  reference: string
+  name: string
+  list_name: string
+  board: { uuid: string; name: string }
+  workspace: { uuid: string; name: string }
+  assigned_to: { uuid: string; name: string; email: string; avatar?: string | null } | null
+  hours_worked: number | null
+  comments_count?: number
+  attachments_count?: number
+  updated_at: string
+}
+
+export type MyWork = {
+  assigned: MyWorkTask[]
+  recent: MyWorkTask[]
+}

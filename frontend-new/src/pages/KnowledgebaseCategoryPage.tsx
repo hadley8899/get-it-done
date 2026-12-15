@@ -151,7 +151,7 @@ export function KnowledgebaseCategoryPage() {
   }
 
   if (loading) {
-    return <EmptyState title="Loading category" description="Fetching category, knowledgebases, and items from the Laravel API." />
+    return <EmptyState title="Loading category" description="One moment." />
   }
 
   if (!category) {
@@ -161,7 +161,6 @@ export function KnowledgebaseCategoryPage() {
   return (
     <Stack spacing={3}>
       <PageHeader
-        eyebrow="Knowledgebase"
         title={category.name}
         description={category.description || 'No description'}
         actions={
@@ -297,7 +296,7 @@ export function KnowledgebaseCategoryPage() {
           }
         >
           {loadingItems ? (
-            <EmptyState title="Loading items" description="Fetching knowledgebase items from the Laravel API." />
+            <EmptyState title="Loading items" description="One moment." />
           ) : knowledgebaseItems.length === 0 ? (
             <EmptyState title="No items yet" description="Add the first item for this knowledgebase." />
           ) : (
