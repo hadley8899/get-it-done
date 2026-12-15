@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Alert, Box, Button, Link, Stack, TextField } from '@mui/material'
+import { Alert, Button, Link, Stack, TextField } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { Link as RouterLink } from 'react-router-dom'
 import { FormActions } from '@/components/FormActions'
-import { FormCard } from '@/components/FormCard'
+import { AuthLayout } from '@/components/auth/AuthLayout'
 import { requestPasswordReset } from '@/services/authService'
 
 type ForgotPasswordFormValues = {
@@ -22,8 +22,7 @@ export function ForgotPasswordPage() {
   })
 
   return (
-    <Box sx={{ minHeight: 'calc(100vh - 160px)', display: 'grid', placeItems: 'center', py: 6 }}>
-      <FormCard
+      <AuthLayout
         title="Forgot password"
         description="Enter your email address and we will send you a password reset link."
         footer={
@@ -59,11 +58,10 @@ export function ForgotPasswordPage() {
             helperText={errors.email?.message}
             {...register('email', { required: 'Email is required' })}
           />
-          <Button type="submit" variant="contained" size="large" disabled={isSubmitting}>
+          <Button type="submit" variant="contained" size="large" sx={{ minHeight: 48 }} disabled={isSubmitting}>
             {isSubmitting ? 'Sending reset link...' : 'Send reset link'}
           </Button>
         </Stack>
-      </FormCard>
-    </Box>
+      </AuthLayout>
   )
 }

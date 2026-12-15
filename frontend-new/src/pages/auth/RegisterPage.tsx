@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Alert, Box, Button, Link, Stack, TextField } from '@mui/material'
+import { Alert, Button, Link, Stack, TextField } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
 import { FormActions } from '@/components/FormActions'
-import { FormCard } from '@/components/FormCard'
+import { AuthLayout } from '@/components/auth/AuthLayout'
 
 type RegisterFormValues = {
   name: string
@@ -27,8 +27,7 @@ export function RegisterPage() {
   })
 
   return (
-    <Box sx={{ minHeight: 'calc(100vh - 160px)', display: 'grid', placeItems: 'center', py: 6 }}>
-      <FormCard
+      <AuthLayout
         title="Create account"
         description="Create your account to start using Get It Done."
         footer={
@@ -93,11 +92,10 @@ export function RegisterPage() {
               validate: (value, formValues) => value === formValues.password || 'Passwords do not match',
             })}
           />
-          <Button type="submit" variant="contained" size="large" disabled={isSubmitting}>
+          <Button type="submit" variant="contained" size="large" sx={{ minHeight: 48 }} disabled={isSubmitting}>
             {isSubmitting ? 'Creating account...' : 'Create account'}
           </Button>
         </Stack>
-      </FormCard>
-    </Box>
+      </AuthLayout>
   )
 }

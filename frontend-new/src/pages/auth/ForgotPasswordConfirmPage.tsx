@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Button, Link, Stack, TextField } from '@mui/material'
+import { Alert, Button, Link, Stack, TextField } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
 import { FormActions } from '@/components/FormActions'
-import { FormCard } from '@/components/FormCard'
+import { AuthLayout } from '@/components/auth/AuthLayout'
 import { resetForgottenPassword, validatePasswordResetToken } from '@/services/authService'
 
 type ResetPasswordFormValues = {
@@ -52,8 +52,7 @@ export function ForgotPasswordConfirmPage() {
   }, [token])
 
   return (
-    <Box sx={{ minHeight: 'calc(100vh - 160px)', display: 'grid', placeItems: 'center', py: 6 }}>
-      <FormCard
+      <AuthLayout
         title="Reset password"
         description="Enter your account email and choose a new password."
         footer={
@@ -123,12 +122,11 @@ export function ForgotPasswordConfirmPage() {
                 validate: (value, formValues) => value === formValues.password || 'Passwords do not match',
               })}
             />
-            <Button type="submit" variant="contained" size="large" disabled={isSubmitting}>
+            <Button type="submit" variant="contained" size="large" sx={{ minHeight: 48 }} disabled={isSubmitting}>
               {isSubmitting ? 'Resetting password...' : 'Reset password'}
             </Button>
           </Stack>
         ) : null}
-      </FormCard>
-    </Box>
+      </AuthLayout>
   )
 }

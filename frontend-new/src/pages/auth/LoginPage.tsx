@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { Alert, Box, Button, Link, Stack, TextField } from '@mui/material'
+import { Alert, Box, Button, CircularProgress, IconButton, InputAdornment, Link, Stack, TextField, Typography } from '@mui/material'
+import { LockOutlined, MailOutlineRounded, VisibilityOffOutlined, VisibilityOutlined } from '@mui/icons-material'
 import { useForm } from 'react-hook-form'
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
-import { FormActions } from '@/components/FormActions'
-import { FormCard } from '@/components/FormCard'
+import { AuthLayout } from '@/components/auth/AuthLayout'
 
 type LoginFormValues = {
   email: string
@@ -16,6 +16,7 @@ export function LoginPage() {
   const navigate = useNavigate()
   const location = useLocation()
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [showPassword, setShowPassword] = useState(false)
   const searchParams = new URLSearchParams(location.search)
   const returnUrl = searchParams.get('returnUrl') || '/'
   const {
@@ -27,56 +28,102 @@ export function LoginPage() {
   })
 
   return (
-    <Box sx={{ minHeight: 'calc(100vh - 160px)', display: 'grid', placeItems: 'center', py: 6 }}>
-      <FormCard
-        title="Sign in"
-        description="Welcome back. Sign in to pick up where you left off."
-        footer={
-          <FormActions>
-            <Link component={RouterLink} to="/user/register" underline="hover">
-              Create account
-            </Link>
-            <Link component={RouterLink} to="/user/forgot-password" underline="hover">
-              Forgot password
-            </Link>
-          </FormActions>
-        }
+    <AuthLayout
+      title="Welcome back"
+      documentTitle="Sign in"
+      description="Sign in to pick up where you left off."
+      footer={
+        <Typography color="text.secondary" sx={{ textAlign: 'center' }}>
+          New to Get It Done?{' '}
+          <Link component={RouterLink} to="/user/register" underline="hover" sx={{ fontWeight: 600 }}>
+            Create an account
+          </Link>
+        </Typography>
+      }
+    >
+      <Stack
+        component="form"
+        noValidate
+        spacing={2.5}
+        onSubmit={handleSubmit(async (values) => {
+          setErrorMessage(null)
+          try {
+            await auth.login(values.email, values.password)
+            navigate(returnUrl, { replace: true })
+          } catch (error) {
+            setErrorMessage(error instanceof Error ? error.message : 'Login failed.')
+          }
+        })}
       >
         {errorMessage ? <Alert severity="error">{errorMessage}</Alert> : null}
-        <Stack
-          component="form"
-          spacing={2.5}
-          onSubmit={handleSubmit(async (values) => {
-            setErrorMessage(null)
-            try {
-              await auth.login(values.email, values.password)
-              navigate(returnUrl, { replace: true })
-            } catch (error) {
-              setErrorMessage(error instanceof Error ? error.message : 'Login failed.')
-            }
-          })}
-        >
-          <TextField
-            label="Email"
-            type="email"
-            autoComplete="email"
-            error={Boolean(errors.email)}
-            helperText={errors.email?.message}
-            {...register('email', { required: 'Email is required' })}
-          />
+        <TextField
+          label="Email"
+          type="email"
+          autoComplete="email"
+          autoFocus
+          fullWidth
+          error={Boolean(errors.email)}
+          helperText={errors.email?.message}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <MailOutlineRounded fontSize="small" />
+                </InputAdornment>
+              ),
+            },
+          }}
+          {...register('email', { required: 'Email is required' })}
+        />
+        <Box>
           <TextField
             label="Password"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             autoComplete="current-password"
+            fullWidth
             error={Boolean(errors.password)}
             helperText={errors.password?.message}
+            slotProps={{
+              input: {
+                startAdornment: (
+                  <InputAdornment position="start">
+                    <LockOutlined fontSize="small" />
+                  </InputAdornment>
+                ),
+                endAdornment: (
+                  <InputAdornment position="end">
+                    <IconButton
+                      edge="end"
+                      size="small"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      onClick={() => setShowPassword((prev) => !prev)}
+                    >
+                      {showPassword ? <VisibilityOffOutlined fontSize="small" /> : <VisibilityOutlined fontSize="small" />}
+                    </IconButton>
+                  </InputAdornment>
+                ),
+              },
+            }}
             {...register('password', { required: 'Password is required' })}
           />
-          <Button type="submit" variant="contained" size="large" disabled={isSubmitting}>
-            {isSubmitting ? 'Signing in...' : 'Sign in'}
-          </Button>
-        </Stack>
-      </FormCard>
-    </Box>
+          <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 1 }}>
+            <Link component={RouterLink} to="/user/forgot-password" underline="hover" variant="body2" sx={{ fontWeight: 600 }}>
+              Forgot password?
+            </Link>
+          </Box>
+        </Box>
+        <Button
+          type="submit"
+          variant="contained"
+          size="large"
+          fullWidth
+          disabled={isSubmitting}
+          startIcon={isSubmitting ? <CircularProgress size={18} color="inherit" /> : undefined}
+          sx={{ minHeight: 48, fontSize: 16 }}
+        >
+          {isSubmitting ? 'Signing in...' : 'Sign in'}
+        </Button>
+      </Stack>
+    </AuthLayout>
   )
 }
