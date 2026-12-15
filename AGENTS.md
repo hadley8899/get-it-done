@@ -24,8 +24,11 @@ Host ports live in the repo-root `.env` (template: `.env.example`). `docker-comp
 `VITE_API_URL` stay in sync. Vite uses `strictPort`, so a busy port fails loudly instead of drifting.
 
 The backend container entrypoint installs Composer deps, generates the app key, runs migrations
-and creates Passport keys and a personal access client when missing. The DB starts empty: register
-a user through the frontend.
+and creates Passport keys and a personal access client when missing. The DB starts empty; seed it with
+`docker compose exec backend php artisan migrate:fresh --seed` (log in as `dev@get-it-done.test` / `password`).
+Seeders live in `backend/database/seeders/Dev*Seeder.php`; extend them when adding features so new
+flows have data to test against. `DatabaseSeeder` refuses to run if any users exist (live runs with
+`APP_ENV=local`, so an environment check alone would not protect it).
 
 ### Option 2: Manual Setup
 

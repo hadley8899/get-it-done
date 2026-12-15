@@ -16,7 +16,7 @@ cp .env.example .env   # optional: change host ports if they clash with other pr
 docker compose up -d
 ```
 The backend container installs Composer dependencies, generates an app key, runs migrations and
-sets up Passport on first boot. The database starts empty; register a user through the frontend.
+sets up Passport on first boot. The database starts empty; see "Development data" below to seed it.
 
 | Service | Default URL | Port variable in `.env` |
 |---|---|---|
@@ -34,6 +34,17 @@ npm run dev
 The Vite dev server reads `FRONTEND_PORT` and `BACKEND_PORT` from the repo-root `.env`, so the
 frontend, its API URL and the backend's `FRONTEND_URL` stay in sync. Set `VITE_API_URL` in
 `frontend-new/.env` only if the API lives somewhere else.
+
+### Development data
+Load realistic test data into your **local** database (wipes it first):
+```bash
+docker compose exec backend php artisan migrate:fresh --seed
+```
+Log in as `dev@get-it-done.test` / `password`. The seed covers owned, shared and invited
+workspaces, an isolated workspace Dev must not see, nested knowledgebase categories, board
+templates, comments, file attachments, a 160-task board and a soft-deleted board. Other users
+(`alex@`, `sam@`, `jordan@`, `casey@`, unverified `riley@`, all `@get-it-done.test`) share the
+same password. The seeder refuses to run on a database that already has users.
 
 ### Backend tests
 Tests use a dedicated `backend_test` database, never your dev DB.

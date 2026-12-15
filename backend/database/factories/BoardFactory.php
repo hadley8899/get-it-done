@@ -3,7 +3,9 @@
 namespace Database\Factories;
 
 use App\Models\Board;
+use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Board>
@@ -18,10 +20,10 @@ class BoardFactory extends Factory
     public function definition(): array
     {
         return [
-            'workspace_id' => 1,
-            'user_id' => 1,
-            'name' => $this->faker->name(),
-            'description' => $this->faker->text(),
+            'workspace_id' => Workspace::factory(),
+            'user_id' => fn (array $attributes): int => Workspace::query()->findOrFail($attributes['workspace_id'])->user_id,
+            'name' => Str::title($this->faker->unique()->words(3, true)),
+            'description' => $this->faker->sentence(),
         ];
     }
 }

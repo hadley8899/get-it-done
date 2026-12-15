@@ -2,7 +2,9 @@
 
 namespace Database\Factories;
 
+use App\Models\BoardList;
 use App\Models\Task;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -18,11 +20,23 @@ class TaskFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => 1,
-            'name' => $this->faker->name(),
-            'description' => $this->faker->text(),
+            'user_id' => User::factory(),
+            'name' => rtrim($this->faker->sentence(5), '.'),
+            'description' => $this->markdownDescription(),
             'hours_worked' => $this->faker->randomNumber(2),
-            'board_list_id' => 1,
+            'board_list_id' => BoardList::factory(),
         ];
+    }
+
+    /**
+     * Build a short markdown description, the format the frontend renders.
+     */
+    private function markdownDescription(): string
+    {
+        $bullets = collect($this->faker->sentences($this->faker->numberBetween(2, 4)))
+            ->map(fn (string $sentence): string => "- {$sentence}")
+            ->implode("\n");
+
+        return $this->faker->paragraph() . "\n\n**Acceptance criteria**\n\n" . $bullets;
     }
 }

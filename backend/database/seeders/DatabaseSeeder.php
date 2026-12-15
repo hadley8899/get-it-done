@@ -2,23 +2,37 @@
 
 namespace Database\Seeders;
 
-use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use App\Models\User;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Seed a fresh local database with realistic development data.
      *
-     * @return void
+     * Refuses to run when users already exist, so it can never add fake data to a
+     * database holding real accounts (environment checks alone are not enough:
+     * a server can run with APP_ENV=local). Use `php artisan migrate:fresh --seed`.
      */
-    public function run()
+    public function run(): void
     {
-        // \App\Models\User::factory(10)->create();
+        if (User::query()->withTrashed()->exists()) {
+            throw new RuntimeException(
+                'Refusing to seed: the database already contains users. '
+                . 'Development data is only seeded into an empty local database '
+                . '(php artisan migrate:fresh --seed).'
+            );
+        }
 
-        // \App\Models\User::factory()->create([
-        //     'name' => 'Test User',
-        //     'email' => 'test@example.com',
-        // ]);
+        fake()->seed(20261215);
+
+        $this->call([
+            DevPassportClientSeeder::class,
+            DevUserSeeder::class,
+            DevBoardTemplateSeeder::class,
+            DevWorkspaceSeeder::class,
+            DevKnowledgebaseSeeder::class,
+        ]);
     }
 }

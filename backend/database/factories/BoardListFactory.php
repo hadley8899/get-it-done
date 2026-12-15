@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Board;
 use App\Models\BoardList;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -18,8 +19,8 @@ class BoardListFactory extends Factory
     public function definition(): array
     {
         return [
-            'board_id' => 1,
-            'name' => $this->faker->name(),
+            'board_id' => Board::factory(),
+            'name' => $this->faker->randomElement(['To do', 'In progress', 'Blocked', 'Done']),
         ];
     }
 }

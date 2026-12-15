@@ -2,8 +2,10 @@
 
 namespace Database\Factories;
 
+use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Factories\Factory;
+use Illuminate\Support\Str;
 
 /**
  * @extends Factory<Workspace>
@@ -18,9 +20,9 @@ class WorkspaceFactory extends Factory
     public function definition(): array
     {
         return [
-            'user_id' => 1,
-            'name' => $this->faker->name(),
-            'description' => $this->faker->text(),
+            'user_id' => User::factory(),
+            'name' => Str::title($this->faker->unique()->words(2, true)),
+            'description' => $this->faker->sentence(),
         ];
     }
 }
