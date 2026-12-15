@@ -63,6 +63,50 @@ class MyWorkTest extends ApiTestCase
             ->assertJsonCount(0, 'recent');
     }
 
+    public function test_it_separates_finished_tasks_by_list_name(): void
+    {
+        $user = User::factory()->create();
+        Passport::actingAs($user);
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        $board = Board::factory()->create(['workspace_id' => $workspace->id, 'user_id' => $user->id]);
+        $lists = collect(['In progress', 'Done', 'COMPLETED', 'Closed - won\'t fix', 'Undone ideas', 'Ready to ship'])
+            ->mapWithKeys(fn (string $name) => [$name => BoardList::factory()->create(['board_id' => $board->id, 'name' => $name])]);
+
+        foreach ($lists as $list) {
+            Task::factory()->create(['board_list_id' => $list->id, 'assigned_to' => $user->id]);
+        }
+
+        $response = $this->getJson('/my-work')->assertOk()->assertJsonPath('done_count', 3);
+
+        $this->assertEqualsCanonicalizing(
+            ['In progress', 'Undone ideas', 'Ready to ship'],
+            collect($response->json('assigned'))->pluck('list_name')->all(),
+        );
+        $this->assertEqualsCanonicalizing(
+            ['Done', 'COMPLETED', 'Closed - won\'t fix'],
+            collect($response->json('done'))->pluck('list_name')->all(),
+        );
+    }
+
+    public function test_finished_tasks_do_not_crowd_open_tasks_out_of_the_assigned_limit(): void
+    {
+        $user = User::factory()->create();
+        Passport::actingAs($user);
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        $doneList = $this->listInWorkspace($workspace, 'Done');
+        $openList = BoardList::factory()->create(['board_id' => $doneList->board_id, 'name' => 'To do']);
+
+        $oldOpen = Task::factory()->create(['board_list_id' => $openList->id, 'assigned_to' => $user->id, 'updated_at' => now()->subYear()]);
+        Task::factory()->count(210)->create(['board_list_id' => $doneList->id, 'assigned_to' => $user->id]);
+
+        $this->getJson('/my-work')
+            ->assertOk()
+            ->assertJsonCount(1, 'assigned')
+            ->assertJsonPath('assigned.0.uuid', $oldOpen->uuid)
+            ->assertJsonCount(20, 'done')
+            ->assertJsonPath('done_count', 210);
+    }
+
     public function test_it_requires_authentication(): void
     {
         $this->getJson('/my-work')->assertUnauthorized();

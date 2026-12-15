@@ -27,7 +27,7 @@ export function DashboardPage() {
       .then((data) => current && setWork(data))
       .catch(() => {
         if (current) {
-          setWork({ assigned: [], recent: [] })
+          setWork({ assigned: [], done: [], done_count: 0, recent: [] })
           notifyError('Could not load your work.')
         }
       })
@@ -68,7 +68,7 @@ export function DashboardPage() {
         </Box>
       ) : (
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 3fr) minmax(0, 2fr)' }, gap: 3, alignItems: 'start' }}>
-          <AssignedTasks tasks={work.assigned} />
+          <AssignedTasks tasks={work.assigned} done={work.done} doneCount={work.done_count} />
           <Paper variant="outlined" sx={{ borderRadius: '12px', boxShadow: 'none' }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 700, px: 2, py: 1.5 }}>Recently updated</Typography>
             <Divider />

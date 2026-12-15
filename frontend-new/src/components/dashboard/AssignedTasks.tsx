@@ -3,46 +3,76 @@ import { useMemo, useState } from 'react'
 import { TaskRow } from '@/components/dashboard/TaskRow'
 import type { MyWorkTask } from '@/types/task'
 
-const DONE_PATTERN = /\b(done|complete|completed|closed|shipped|released|archived?)\b/i
-
 const COLLAPSED_GROUP_SIZE = 5
 
-function isDoneList(name: string) {
-  return DONE_PATTERN.test(name)
-}
-
-/** Work in flight first, then queued work, then backlog, then finished. */
+/** Work in flight first, then blocked, then queued work, then backlog. */
 function statusRank(name: string) {
-  if (isDoneList(name)) return 4
   if (/backlog|icebox|someday|ideas?/i.test(name)) return 3
   if (/progress|doing|review|testing|qa|active/i.test(name)) return 0
   if (/block/i.test(name)) return 1
   return 2
 }
 
+function TaskGroup({
+  title,
+  tasks,
+  expanded,
+  onToggle,
+  note,
+}: {
+  title: string
+  tasks: MyWorkTask[]
+  expanded: boolean
+  onToggle: () => void
+  note?: string
+}) {
+  return (
+    <Stack spacing={0.25}>
+      <Typography
+        variant="caption"
+        color="text.secondary"
+        sx={{ px: 1.5, pt: 0.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}
+      >
+        {title} · {tasks.length}
+      </Typography>
+      {(expanded ? tasks : tasks.slice(0, COLLAPSED_GROUP_SIZE)).map((task) => (
+        <TaskRow key={task.uuid} task={task} showStatus={title === 'Recently done'} />
+      ))}
+      {tasks.length > COLLAPSED_GROUP_SIZE ? (
+        <Button size="small" onClick={onToggle} sx={{ alignSelf: 'flex-start', minHeight: 28, ml: 0.5 }}>
+          {expanded ? 'Show fewer' : `Show all ${tasks.length}`}
+        </Button>
+      ) : null}
+      {note ? <Typography variant="caption" color="text.secondary" sx={{ px: 1.5 }}>{note}</Typography> : null}
+    </Stack>
+  )
+}
+
 /**
- * Tasks assigned to the user, grouped by status; finished work is hidden behind a toggle.
+ * Open tasks assigned to the user, grouped by status. The server decides what counts as done,
+ * so finished work never crowds open work out; recently finished tasks sit behind a toggle.
  */
-export function AssignedTasks({ tasks }: { tasks: MyWorkTask[] }) {
+export function AssignedTasks({ tasks, done, doneCount }: { tasks: MyWorkTask[]; done: MyWorkTask[]; doneCount: number }) {
   const [showDone, setShowDone] = useState(false)
   const [expanded, setExpanded] = useState<string[]>([])
-  const doneCount = tasks.filter((task) => isDoneList(task.list_name)).length
 
   const groups = useMemo(() => {
-    const visible = showDone ? tasks : tasks.filter((task) => !isDoneList(task.list_name))
     const byStatus = new Map<string, MyWorkTask[]>()
-    for (const task of visible) {
+    for (const task of tasks) {
       byStatus.set(task.list_name, [...(byStatus.get(task.list_name) ?? []), task])
     }
     return [...byStatus.entries()].sort(([a], [b]) => statusRank(a) - statusRank(b) || a.localeCompare(b))
-  }, [showDone, tasks])
+  }, [tasks])
+
+  const toggle = (key: string) =>
+    setExpanded((current) => (current.includes(key) ? current.filter((entry) => entry !== key) : [...current, key]))
 
   return (
     <Paper variant="outlined" sx={{ borderRadius: '12px', boxShadow: 'none' }}>
       <Stack direction="row" sx={{ alignItems: 'center', px: 2, py: 1.5 }}>
         <Typography variant="subtitle1" sx={{ fontWeight: 700, flex: 1 }}>
           Assigned to me{' '}
-          <Typography component="span" color="text.secondary">{tasks.length - doneCount}</Typography>
+          <Typography component="span" color="text.secondary">{tasks.length}</Typography>
         </Typography>
         {doneCount > 0 ? (
           <Button size="small" onClick={() => setShowDone((current) => !current)} sx={{ minHeight: 30 }}>
@@ -51,35 +81,30 @@ export function AssignedTasks({ tasks }: { tasks: MyWorkTask[] }) {
         ) : null}
       </Stack>
       <Divider />
-      {groups.length === 0 ? (
+      {groups.length === 0 && !showDone ? (
         <Typography color="text.secondary" sx={{ px: 2, py: 3 }}>
           Nothing assigned to you right now.
         </Typography>
       ) : (
         <Stack sx={{ p: 1 }} spacing={1.5}>
           {groups.map(([status, statusTasks]) => (
-            <Stack key={status} spacing={0.25}>
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{ px: 1.5, pt: 0.5, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase' }}
-              >
-                {status} · {statusTasks.length}
-              </Typography>
-              {(expanded.includes(status) ? statusTasks : statusTasks.slice(0, COLLAPSED_GROUP_SIZE)).map((task) => (
-                <TaskRow key={task.uuid} task={task} />
-              ))}
-              {statusTasks.length > COLLAPSED_GROUP_SIZE ? (
-                <Button
-                  size="small"
-                  onClick={() => setExpanded((current) => (current.includes(status) ? current.filter((entry) => entry !== status) : [...current, status]))}
-                  sx={{ alignSelf: 'flex-start', minHeight: 28, ml: 0.5 }}
-                >
-                  {expanded.includes(status) ? 'Show fewer' : `Show all ${statusTasks.length}`}
-                </Button>
-              ) : null}
-            </Stack>
+            <TaskGroup
+              key={status}
+              title={status}
+              tasks={statusTasks}
+              expanded={expanded.includes(status)}
+              onToggle={() => toggle(status)}
+            />
           ))}
+          {showDone && done.length > 0 ? (
+            <TaskGroup
+              title="Recently done"
+              tasks={done}
+              expanded={expanded.includes('__done')}
+              onToggle={() => toggle('__done')}
+              note={doneCount > done.length ? `Showing your ${done.length} most recently finished of ${doneCount}.` : undefined}
+            />
+          ) : null}
         </Stack>
       )}
     </Paper>

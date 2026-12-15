@@ -66,6 +66,10 @@ export type MyWorkTask = {
 }
 
 export type MyWork = {
+  /** Unfinished tasks assigned to the user. */
   assigned: MyWorkTask[]
+  /** The user's most recently finished tasks (a capped sample of done_count). */
+  done: MyWorkTask[]
+  done_count: number
   recent: MyWorkTask[]
 }

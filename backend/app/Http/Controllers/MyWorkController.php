@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 class MyWorkController extends Controller
 {
     /**
-     * Tasks for the signed-in user's dashboard: what is assigned to them and what changed recently.
+     * Tasks for the signed-in user's dashboard: their open and recently finished tasks, and what changed recently.
      */
     public function __invoke(Request $request, MyWorkService $myWork): JsonResponse
     {
@@ -18,6 +18,8 @@ class MyWorkController extends Controller
 
         return response()->json([
             'assigned' => MyWorkTaskResource::collection($myWork->assignedTo($user)),
+            'done' => MyWorkTaskResource::collection($myWork->recentlyDone($user)),
+            'done_count' => $myWork->doneCount($user),
             'recent' => MyWorkTaskResource::collection($myWork->recentlyUpdated($user)),
         ]);
     }
