@@ -26,6 +26,8 @@ export type BoardTask = {
   position: number
   created_at: string
   updated_at: string
+  /** When the task arrived in its current column. */
+  list_entered_at?: string | null
   points?: number | null
   comments_count?: number
   attachments_count?: number
@@ -40,6 +42,10 @@ export type BoardList = {
   created_at?: string
   updated_at?: string
   tasks: BoardTask[]
+  /** The column's name contains one of the user's done words. */
+  is_done?: boolean
+  /** Finished tasks left off `tasks` because they arrived before the hide-after cutoff. */
+  hidden_tasks_count?: number
 }
 
 export type BoardTemplate = {

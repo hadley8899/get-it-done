@@ -31,6 +31,25 @@ class Task extends Model
         'position',
     ];
 
+    protected function casts(): array
+    {
+        return [
+            'list_entered_at' => 'datetime',
+        ];
+    }
+
+    /**
+     * Stamp when a task arrives in a column, however it gets there (create, move, edit).
+     */
+    protected static function booted(): void
+    {
+        static::saving(function (Task $task) {
+            if (!$task->exists || $task->isDirty('board_list_id')) {
+                $task->list_entered_at = now();
+            }
+        });
+    }
+
     public function reference(): string
     {
         return ($this->boardList->board->workspace->task_prefix ?? 'TASK') . '-' . $this->id;

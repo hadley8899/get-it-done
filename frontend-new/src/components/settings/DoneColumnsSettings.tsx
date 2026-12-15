@@ -1,8 +1,16 @@
-import { Autocomplete, Button, Chip, Stack, TextField, Typography } from '@mui/material'
+import { Autocomplete, Button, Chip, Divider, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { useState } from 'react'
 import { SettingsPanel } from '@/components/settings/SettingsPanel'
 import { DEFAULT_PREFERENCES, usePreferences } from '@/hooks/usePreferences'
 import { notifySuccess } from '@/services/toastService'
+
+const HIDE_AFTER_OPTIONS = [
+  { days: 7, label: 'After 7 days' },
+  { days: 14, label: 'After 14 days' },
+  { days: 30, label: 'After 30 days' },
+  { days: 90, label: 'After 90 days' },
+  { days: 0, label: 'Never' },
+]
 
 const MAX_WORDS = 20
 const VALID_WORD = /^[\p{L}\p{N} ]{1,40}$/u
@@ -18,6 +26,19 @@ export function DoneColumnsSettings() {
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const words = draft ?? saved
+  const [savingHideAfter, setSavingHideAfter] = useState(false)
+
+  const saveHideAfter = async (days: number) => {
+    setSavingHideAfter(true)
+    try {
+      await save({ hide_done_after_days: days })
+      notifySuccess(days ? `Finished tasks will be hidden after ${days} days.` : 'Finished tasks will stay on the board.')
+    } catch {
+      // The API client shows the error.
+    } finally {
+      setSavingHideAfter(false)
+    }
+  }
 
   const change = (next: string[]) => {
     const cleaned = normalise(next)
@@ -54,8 +75,8 @@ export function DoneColumnsSettings() {
       title="Done columns"
       description={
         <>
-          My work on the dashboard treats a task as finished when its column's name contains one of these words or phrases
-          (whole words, any case). For example, "done" matches <i>Done</i> and <i>Done this week</i> but not <i>Undone</i>.
+          A column counts as done when its name contains one of these words or phrases (whole words, any case). My work
+          treats its tasks as finished, and boards hide its older tasks. For example, "done" matches <i>Done</i> and <i>Done this week</i> but not <i>Undone</i>.
         </>
       }
     >
@@ -103,6 +124,31 @@ export function DoneColumnsSettings() {
         >
           {saving ? 'Saving…' : 'Save'}
         </Button>
+      </Stack>
+      <Divider />
+      <Stack spacing={1}>
+        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+          Hide finished tasks on boards
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          Keeps done columns short. Tasks are hidden from the board, not deleted: use <i>View all</i> at the bottom of the column
+          to browse and search them.
+        </Typography>
+        <TextField
+          select
+          size="small"
+          label="Hide a task"
+          value={preferences.hide_done_after_days}
+          disabled={savingHideAfter}
+          onChange={(event) => void saveHideAfter(Number(event.target.value))}
+          sx={{ maxWidth: 260 }}
+        >
+          {HIDE_AFTER_OPTIONS.map((option) => (
+            <MenuItem key={option.days} value={option.days}>
+              {option.label}
+            </MenuItem>
+          ))}
+        </TextField>
       </Stack>
     </SettingsPanel>
   )

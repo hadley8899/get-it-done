@@ -1,5 +1,5 @@
 import { api } from '@/api/api'
-import type { Board, BoardList, BoardTemplate, BoardTemplateItem } from '@/types/board'
+import type { Board, BoardList, BoardTask, BoardTemplate, BoardTemplateItem } from '@/types/board'
 import type { TaskDetails } from '@/types/task'
 
 export const fetchBoards = async (workspaceUuid: string) => {
@@ -150,6 +150,24 @@ export const reorderBoardTemplateItems = async (boardTemplateUuid: string, board
 
 export const fetchBoardListsWithTasks = async (workspaceUuid: string, boardUuid: string) => {
   const { data } = await api.get<BoardList[]>(`boards/${workspaceUuid}/${boardUuid}/boardLists`)
+  return data
+}
+
+export type CompletedTasksPage = {
+  data: BoardTask[]
+  meta: { current_page: number; last_page: number; total: number }
+}
+
+/** Every task in a column, newest arrivals first, including the ones the board hides. */
+export const fetchCompletedTasks = async (
+  workspaceUuid: string,
+  boardUuid: string,
+  listUuid: string,
+  { search, page }: { search: string; page: number },
+) => {
+  const { data } = await api.get<CompletedTasksPage>(`boards/${workspaceUuid}/${boardUuid}/boardLists/${listUuid}/completed-tasks`, {
+    params: { search: search || undefined, page },
+  })
   return data
 }
 

@@ -89,9 +89,7 @@ class MyWorkService
      */
     private function whereDoneList(Builder $lists, User $user): Builder
     {
-        $pattern = '(^|[^a-z0-9])('.implode('|', UserPreferences::doneWords($user)).')([^a-z0-9]|$)';
-
-        return $lists->whereRaw('LOWER(board_lists.name) REGEXP ?', [$pattern]);
+        return $lists->whereRaw('LOWER(board_lists.name) REGEXP ?', [UserPreferences::doneListPattern($user)]);
     }
 
     /**

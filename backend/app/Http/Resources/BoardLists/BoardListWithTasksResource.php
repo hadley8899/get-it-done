@@ -20,6 +20,8 @@ class BoardListWithTasksResource extends JsonResource
             'uuid' => $this->uuid,
             'name' => $this->name,
             'position' => $this->position,
+            'is_done' => (bool) ($this->is_done ?? false),
+            'hidden_tasks_count' => (int) ($this->hidden_tasks_count ?? 0),
             'tasks' => TaskResource::collection($this->tasks),
         ];
     }

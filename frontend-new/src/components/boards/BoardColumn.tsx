@@ -1,5 +1,5 @@
 import { Box, Button, Stack, TextField } from '@mui/material'
-import { AddRounded } from '@mui/icons-material'
+import { AddRounded, HistoryRounded } from '@mui/icons-material'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useState } from 'react'
@@ -91,6 +91,7 @@ export function BoardColumn({
   onRenameList,
   onMoveList,
   onDeleteList,
+  onViewCompleted,
 }: {
   list: BoardList
   visibleTasks: BoardTask[]
@@ -102,6 +103,7 @@ export function BoardColumn({
   onRenameList: (listUuid: string, name: string) => void
   onMoveList: (listUuid: string, direction: -1 | 1) => void
   onDeleteList: (list: BoardList) => void
+  onViewCompleted: (list: BoardList) => void
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: list.uuid })
   const hiddenCount = list.tasks.length - visibleTasks.length
@@ -147,6 +149,17 @@ export function BoardColumn({
       </SortableContext>
 
       <Box sx={{ px: 1, pb: 1 }}>
+        {list.hidden_tasks_count ? (
+          <Button
+            fullWidth
+            size="small"
+            startIcon={<HistoryRounded />}
+            onClick={() => onViewCompleted(list)}
+            sx={{ justifyContent: 'flex-start', color: 'text.secondary', borderRadius: '8px', minHeight: 32, px: 1, mb: 0.5, fontWeight: 500 }}
+          >
+            {list.hidden_tasks_count} older task{list.hidden_tasks_count === 1 ? '' : 's'} ·&nbsp;<Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>View all</Box>
+          </Button>
+        ) : null}
         <QuickAddTask onCreate={(name) => onCreateTask(list.uuid, name)} />
       </Box>
     </Box>

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Core\Support\UserPreferences;
 use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Task;
@@ -283,6 +284,11 @@ class DevWorkspaceSeeder extends Seeder
         }
 
         $task = Task::factory()->create($attributes);
+
+        // Spread finished work over the last few months so boards have older done tasks to hide.
+        if (preg_match('/\b('.implode('|', UserPreferences::DEFAULT_DONE_WORDS).')\b/i', $list->name)) {
+            $task->forceFill(['list_entered_at' => now()->subDays(fake()->numberBetween(0, 120))->subMinutes(fake()->numberBetween(0, 1440))])->saveQuietly();
+        }
 
         if (fake()->boolean(30)) {
             TaskComment::factory()

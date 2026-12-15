@@ -8,6 +8,7 @@ export const DEFAULT_PREFERENCES: UserPreferences = {
   density: 'comfortable',
   landing_page: 'dashboard',
   done_words: ['done', 'complete', 'completed', 'closed', 'shipped', 'released', 'archive', 'archived'],
+  hide_done_after_days: 14,
 }
 
 /**

@@ -6,6 +6,7 @@ import { AddBoardColumn } from '@/components/boards/AddBoardColumn'
 import { BoardColumn } from '@/components/boards/BoardColumn'
 import { BoardSettingsDialog } from '@/components/boards/BoardSettingsDialog'
 import { BoardTaskCardBody } from '@/components/boards/BoardTaskCard'
+import { CompletedTasksDialog } from '@/components/boards/CompletedTasksDialog'
 import { BoardToolbar, UNASSIGNED_FILTER } from '@/components/boards/BoardToolbar'
 import { boardBackgroundCss } from '@/components/boards/boardBackgrounds'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
@@ -73,6 +74,8 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
 
   const [board, setBoard] = useState<Board | null>(null)
   const [boardLists, setBoardLists] = useState<BoardList[]>([])
+  const [listsVersion, setListsVersion] = useState(0)
+  const [completedListUuid, setCompletedListUuid] = useState<string | null>(null)
   const [members, setMembers] = useState<WorkspaceMember[]>([])
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
@@ -92,6 +95,7 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
   const refreshLists = useCallback(async () => {
     try {
       setBoardLists(await fetchBoardListsWithTasks(workspaceUuid, uuid))
+      setListsVersion((version) => version + 1)
     } catch {
       notifyError('Failed to refresh the board.')
     }
@@ -161,6 +165,8 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
     }
     return result
   }, [assigneeFilter, boardLists, search])
+
+  const listToDeleteTaskCount = (listToDelete?.tasks.length ?? 0) + (listToDelete?.hidden_tasks_count ?? 0)
 
   const openTask = (reference: string | null) => {
     setSearchParams((params) => {
@@ -279,6 +285,7 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
               translucent={Boolean(background)}
               onOpenTask={(task) => openTask(task.reference)}
               onCreateTask={handleCreateTask}
+              onViewCompleted={(column) => setCompletedListUuid(column.uuid)}
             />
           ))}
           <AddBoardColumn translucent={Boolean(background)} onCreate={handleCreateList} />
@@ -292,8 +299,8 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
         open={listToDelete !== null}
         title={`Delete the ${listToDelete?.name ?? ''} column?`}
         description={
-          listToDelete?.tasks.length
-            ? `Its ${listToDelete.tasks.length} task${listToDelete.tasks.length === 1 ? '' : 's'} will be deleted too.`
+          listToDeleteTaskCount
+            ? `Its ${listToDeleteTaskCount} task${listToDeleteTaskCount === 1 ? '' : 's'} will be deleted too.`
             : 'The column is empty.'
         }
         confirmLabel="Delete column"
@@ -313,6 +320,15 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
             setDeletingList(false)
           }
         }}
+      />
+
+      <CompletedTasksDialog
+        list={boardLists.find((list) => list.uuid === completedListUuid) ?? null}
+        workspaceUuid={workspaceUuid}
+        boardUuid={uuid}
+        refreshKey={listsVersion}
+        onClose={() => setCompletedListUuid(null)}
+        onOpenTask={openTask}
       />
 
       <TaskDialog reference={openTaskReference} onClose={() => openTask(null)} onChanged={() => void refreshLists()} />

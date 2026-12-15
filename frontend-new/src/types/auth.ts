@@ -8,6 +8,8 @@ export type UserPreferences = {
   landing_page: LandingPage
   /** Board list names containing one of these count as finished in My work. */
   done_words: string[]
+  /** Days a task stays in a done column on the board before it is hidden; 0 never hides. */
+  hide_done_after_days: number
 }
 
 export type UserSession = {

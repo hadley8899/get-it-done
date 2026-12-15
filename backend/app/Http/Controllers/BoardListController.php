@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Core\Services\BoardList\BoardListCompletedTasksService;
 use App\Core\Services\BoardList\BoardListDeleteService;
 use App\Core\Services\BoardList\BoardListMoveTaskService;
 use App\Core\Services\BoardList\BoardListReorderService;
@@ -14,11 +15,13 @@ use App\Http\Requests\Boards\StoreBoardListRequest;
 use App\Http\Requests\Boards\UpdateBoardListRequest;
 use App\Http\Resources\Board\BoardListResource;
 use App\Http\Resources\BoardLists\BoardListWithTasksResource;
+use App\Http\Resources\Task\TaskResource;
 use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Workspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
 use Throwable;
 
@@ -32,6 +35,18 @@ class BoardListController extends Controller
     public function listsForBoard(Workspace $workspace, Board $board): JsonResponse
     {
         return response()->json(BoardListWithTasksResource::collection((new BoardListsWithTasksService())->boardListsWithTasks($workspace, $board)));
+    }
+
+    /**
+     * Paginated tasks of one column, newest arrivals first, including those the board hides.
+     *
+     * @throws WorkspaceException
+     */
+    public function completedTasks(Workspace $workspace, Board $board, BoardList $boardList, Request $request): AnonymousResourceCollection
+    {
+        $tasks = (new BoardListCompletedTasksService())->completedTasks($workspace, $board, $boardList, $request->query('search'));
+
+        return TaskResource::collection($tasks);
     }
 
     /**
