@@ -5,8 +5,10 @@ namespace Tests\Feature\Api\Boards;
 use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Task;
+use App\Models\TaskComment;
 use App\Models\User;
 use App\Models\Workspace;
+use Illuminate\Support\Facades\DB;
 use Laravel\Passport\Passport;
 use Tests\Feature\Api\ApiTestCase;
 
@@ -181,5 +183,51 @@ class BoardListFlowTest extends ApiTestCase
         $this->assertSoftDeleted('tasks', ['id' => $taskInDeletedList->id]);
         $this->assertDatabaseHas('board_lists', ['id' => $listTwo->id, 'position' => 1]);
     }
-}
 
+    public function test_board_lists_include_card_counts_without_per_task_queries(): void
+    {
+        $user = User::factory()->create();
+        $assignee = User::factory()->create();
+        Passport::actingAs($user);
+
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        $workspace->members()->create(['user_id' => $assignee->id]);
+        $board = Board::factory()->create(['workspace_id' => $workspace->id, 'user_id' => $user->id]);
+        $list = BoardList::factory()->create(['board_id' => $board->id, 'position' => 1]);
+        $tasks = Task::factory()->count(25)->create([
+            'board_list_id' => $list->id,
+            'user_id' => $user->id,
+            'assigned_to' => $assignee->id,
+        ]);
+        TaskComment::factory()->count(2)->create(['task_id' => $tasks->first()->id, 'user_id' => $user->id]);
+
+        DB::enableQueryLog();
+        $response = $this->getJson("/boards/{$workspace->uuid}/{$board->uuid}/boardLists");
+        $queryCount = count(DB::getQueryLog());
+
+        $response
+            ->assertOk()
+            ->assertJsonCount(25, '0.tasks')
+            ->assertJsonPath('0.tasks.0.assigned_to.uuid', $assignee->uuid)
+            ->assertJsonPath('0.tasks.0.attachments_count', 0);
+        $this->assertSame(2, collect($response->json('0.tasks'))->firstWhere('uuid', $tasks->first()->uuid)['comments_count']);
+        $this->assertLessThan(25, $queryCount, "Loading a board ran {$queryCount} queries; tasks should be eager loaded.");
+    }
+
+    public function test_board_index_includes_task_counts(): void
+    {
+        $user = User::factory()->create();
+        Passport::actingAs($user);
+
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        $board = Board::factory()->create(['workspace_id' => $workspace->id, 'user_id' => $user->id]);
+        $list = BoardList::factory()->create(['board_id' => $board->id]);
+        Task::factory()->count(3)->create(['board_list_id' => $list->id, 'user_id' => $user->id]);
+        Task::factory()->create(['board_list_id' => $list->id, 'user_id' => $user->id])->delete();
+
+        $this->getJson("/boards/{$workspace->uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.0.uuid', $board->uuid)
+            ->assertJsonPath('data.0.tasks_count', 3);
+    }
+}

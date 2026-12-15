@@ -18,13 +18,15 @@ class BoardUpdateService extends BoardService
      * @return Board
      * @throws WorkspaceException
      */
-    public function updateBoard(Board $board, array $requestData, Workspace $workspace, UploadedFile $image = null): Board
+    public function updateBoard(Board $board, array $requestData, Workspace $workspace, ?UploadedFile $image = null, bool $removeImage = false): Board
     {
         if ($workspace->user->id !== AuthHelper::getLoggedInUser()->id) {
             throw WorkspaceException::workspaceNotFound();
         }
 
-        $board = $this->addImageToBoardIfExists($board, $image);
+        $board = $removeImage && $image === null
+            ? $this->removeImage($board)
+            : $this->addImageToBoardIfExists($board, $image);
 
         $board->update($requestData);
 

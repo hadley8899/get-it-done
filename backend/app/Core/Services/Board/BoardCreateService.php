@@ -21,7 +21,7 @@ class BoardCreateService extends BoardService
      * @throws BoardException
      * @throws Throwable
      */
-    public function createBoard(array $requestData, Workspace $workspace, UploadedFile $image = null, string|null $boardTemplateUuId = null): Board
+    public function createBoard(array $requestData, Workspace $workspace, ?UploadedFile $image = null, string|null $boardTemplateUuId = null): Board
     {
         $requestData['workspace_id'] = $workspace->id;
         $requestData['user_id'] = AuthHelper::getLoggedInUser()->id;

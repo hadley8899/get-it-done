@@ -30,7 +30,9 @@ class BoardController extends Controller
      */
     public function index(Workspace $workspace): JsonResponse
     {
-        return response()->json(new BoardCollection(BoardResource::collection($workspace->boards)));
+        $boards = $workspace->boards()->withCount('tasks')->orderBy('name')->get();
+
+        return response()->json(new BoardCollection(BoardResource::collection($boards)));
     }
 
     /**
@@ -94,7 +96,13 @@ class BoardController extends Controller
      */
     public function update(UpdateBoardRequest $request, Workspace $workspace, Board $board): JsonResponse
     {
-        $board = (new BoardUpdateService())->updateBoard($board, $request->safe()->except('image'), $workspace, $request->file('image'));
+        $board = (new BoardUpdateService())->updateBoard(
+            $board,
+            $request->safe()->except(['image', 'remove_image']),
+            $workspace,
+            $request->file('image'),
+            $request->boolean('remove_image'),
+        );
         return response()->json(new BoardResource($board));
     }
 

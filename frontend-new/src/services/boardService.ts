@@ -51,18 +51,23 @@ export const updateBoard = async (
   payload: {
     name: string
     description: string
-    color?: string
+    color?: string | null
     icon?: string
     image?: File | null
+    removeImage?: boolean
   },
 ) => {
   const formData = new FormData()
   formData.append('_method', 'PUT')
   formData.append('name', payload.name)
-  formData.append('description', payload.description)
+  formData.append('description', payload.description ?? '')
 
-  if (payload.color) {
-    formData.append('color', payload.color)
+  if (payload.color !== undefined) {
+    formData.append('color', payload.color ?? '')
+  }
+
+  if (payload.removeImage) {
+    formData.append('remove_image', '1')
   }
 
   if (payload.icon) {

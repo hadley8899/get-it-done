@@ -1,0 +1,109 @@
+import { Box, Paper, Stack, Tooltip, Typography } from '@mui/material'
+import { AttachFileRounded, ChatBubbleOutlineRounded, NotesRounded } from '@mui/icons-material'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import type { ReactNode } from 'react'
+import { UserAvatar } from '@/components/UserAvatar'
+import type { BoardTask } from '@/types/board'
+
+function MetaIcon({ icon, label, count }: { icon: ReactNode; label: string; count?: number }) {
+  return (
+    <Tooltip title={label} arrow>
+      <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', color: 'text.secondary' }}>
+        {icon}
+        {count ? <Typography variant="caption" sx={{ fontWeight: 600 }}>{count}</Typography> : null}
+      </Stack>
+    </Tooltip>
+  )
+}
+
+/**
+ * Card content shared by the sortable card and the drag overlay.
+ */
+export function BoardTaskCardBody({ task, isOverlay = false }: { task: BoardTask; isOverlay?: boolean }) {
+  return (
+    <Paper
+      elevation={0}
+      sx={{
+        p: 1.5,
+        borderRadius: '8px',
+        border: '1px solid',
+        borderColor: 'divider',
+        bgcolor: 'background.paper',
+        cursor: isOverlay ? 'grabbing' : 'pointer',
+        boxShadow: isOverlay ? '0 12px 28px rgba(9, 30, 66, 0.25)' : '0 1px 1px rgba(9, 30, 66, 0.12)',
+        transform: isOverlay ? 'rotate(2deg)' : undefined,
+        transition: 'background-color 120ms ease, box-shadow 120ms ease',
+        '&:hover': isOverlay ? undefined : { bgcolor: 'action.hover' },
+      }}
+    >
+      <Typography
+        variant="body2"
+        sx={{
+          fontWeight: 500,
+          lineHeight: 1.45,
+          mb: 1.25,
+          overflowWrap: 'anywhere',
+          display: '-webkit-box',
+          WebkitLineClamp: 3,
+          WebkitBoxOrient: 'vertical',
+          overflow: 'hidden',
+        }}
+      >
+        {task.name}
+      </Typography>
+      <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+        <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
+          {task.reference}
+        </Typography>
+        {task.description?.trim() ? <MetaIcon icon={<NotesRounded sx={{ fontSize: 16 }} />} label="Has description" /> : null}
+        {task.comments_count ? (
+          <MetaIcon icon={<ChatBubbleOutlineRounded sx={{ fontSize: 14 }} />} label={`${task.comments_count} comments`} count={task.comments_count} />
+        ) : null}
+        {task.attachments_count ? (
+          <MetaIcon icon={<AttachFileRounded sx={{ fontSize: 15 }} />} label={`${task.attachments_count} attachments`} count={task.attachments_count} />
+        ) : null}
+        <Box sx={{ flex: 1 }} />
+        {task.hours_worked ? (
+          <Tooltip title="Hours worked" arrow>
+            <Typography
+              variant="caption"
+              sx={{ fontWeight: 700, px: 0.75, borderRadius: '6px', bgcolor: 'action.selected', color: 'text.secondary' }}
+            >
+              {task.hours_worked}h
+            </Typography>
+          </Tooltip>
+        ) : null}
+        <UserAvatar user={task.assigned_to} size={24} />
+      </Stack>
+    </Paper>
+  )
+}
+
+export function BoardTaskCard({ task, onOpen }: { task: BoardTask; onOpen: () => void }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.uuid })
+
+  return (
+    <Box
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      sx={{
+        opacity: isDragging ? 0.35 : 1,
+        outline: 'none',
+        borderRadius: '8px',
+        '&:focus-visible': { boxShadow: (theme) => `0 0 0 2px ${theme.palette.primary.main}` },
+      }}
+      onClick={onOpen}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') {
+          onOpen()
+        }
+      }}
+      aria-label={`${task.reference} ${task.name}`}
+      {...attributes}
+      {...listeners}
+    >
+      <BoardTaskCardBody task={task} />
+    </Box>
+  )
+}

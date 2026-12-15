@@ -25,6 +25,9 @@ class BoardResource extends JsonResource
             'icon' => $this->icon,
             'image' => $hasCover ? null : $this->image,
             'has_cover' => $hasCover,
+            'tasks_count' => $this->whenCounted('tasks'),
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
         ];
     }
 }

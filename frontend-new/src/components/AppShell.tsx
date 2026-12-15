@@ -366,6 +366,7 @@ export function AppShell() {
         component="main"
         sx={{
           flexGrow: 1,
+          minWidth: 0,
           px: { xs: 2, md: 4 },
           py: { xs: 3, md: 4 },
           width: { lg: `calc(100% - ${drawerWidth}px)` },

@@ -101,5 +101,94 @@ class BoardImageUploadTest extends ApiTestCase
         $this->assertStringStartsWith('board-images/', $newImagePath);
         Storage::disk('local')->assertExists($newImagePath);
     }
-}
 
+    public function test_uploaded_image_keeps_its_aspect_ratio_for_use_as_a_background(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->create();
+        Passport::actingAs($user);
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+
+        $this->post("/boards/{$workspace->uuid}", [
+            'name' => 'Wide Background',
+            'description' => '',
+            'image' => UploadedFile::fake()->image('wide.png', 3000, 1000),
+        ], ['Accept' => 'application/json'])->assertStatus(201);
+
+        $board = $workspace->boards()->firstOrFail();
+        [$width, $height] = getimagesize(Storage::disk('local')->path($board->image));
+
+        $this->assertSame(2400, $width);
+        $this->assertSame(800, $height);
+    }
+
+    public function test_update_with_remove_image_deletes_the_cover_and_restores_the_default(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->create();
+        Passport::actingAs($user);
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        Storage::disk('local')->put('board-images/existing.png', 'image-bytes');
+        $board = Board::factory()->create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $user->id,
+            'image' => 'board-images/existing.png',
+        ]);
+
+        $this->post("/boards/{$workspace->uuid}/{$board->uuid}", [
+            '_method' => 'PUT',
+            'name' => $board->name,
+            'description' => '',
+            'remove_image' => '1',
+        ], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('has_cover', false);
+
+        $this->assertSame('img/default-board-image.png', $board->fresh()->image);
+        Storage::disk('local')->assertMissing('board-images/existing.png');
+    }
+
+    public function test_replacing_an_image_deletes_the_previous_file(): void
+    {
+        Storage::fake('local');
+
+        $user = User::factory()->create();
+        Passport::actingAs($user);
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        Storage::disk('local')->put('board-images/old.png', 'image-bytes');
+        $board = Board::factory()->create([
+            'workspace_id' => $workspace->id,
+            'user_id' => $user->id,
+            'image' => 'board-images/old.png',
+        ]);
+
+        $this->post("/boards/{$workspace->uuid}/{$board->uuid}", [
+            '_method' => 'PUT',
+            'name' => $board->name,
+            'description' => '',
+            'image' => UploadedFile::fake()->image('new.png', 800, 600),
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        Storage::disk('local')->assertMissing('board-images/old.png');
+        Storage::disk('local')->assertExists($board->fresh()->image);
+    }
+
+    public function test_update_can_set_and_clear_a_background_colour(): void
+    {
+        $user = User::factory()->create();
+        Passport::actingAs($user);
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        $board = Board::factory()->create(['workspace_id' => $workspace->id, 'user_id' => $user->id]);
+        $path = "/boards/{$workspace->uuid}/{$board->uuid}";
+
+        $this->post($path, ['_method' => 'PUT', 'name' => $board->name, 'color' => 'gradient:ocean'], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('color', 'gradient:ocean');
+
+        $this->post($path, ['_method' => 'PUT', 'name' => $board->name, 'color' => ''], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('color', null);
+    }
+}

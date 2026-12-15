@@ -6,6 +6,16 @@ export type Board = {
   icon?: string | null
   image?: string | null
   has_cover?: boolean
+  tasks_count?: number
+  created_at?: string
+  updated_at?: string
+}
+
+export type TaskPerson = {
+  uuid: string
+  name: string
+  email: string
+  avatar?: string | null
 }
 
 export type BoardTask = {
@@ -16,12 +26,11 @@ export type BoardTask = {
   position: number
   created_at: string
   updated_at: string
-  assigned_to?: {
-    uuid: string
-    name: string
-    email: string
-    avatar?: string | null
-  } | null
+  hours_worked?: number | null
+  comments_count?: number
+  attachments_count?: number
+  user?: TaskPerson | null
+  assigned_to?: TaskPerson | null
 }
 
 export type BoardList = {

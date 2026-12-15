@@ -1,0 +1,170 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  addTaskComment,
+  deleteTask,
+  deleteTaskAttachment,
+  deleteTaskComment,
+  fetchBoardListsNoTasks,
+  fetchTaskDetails,
+  updateTask,
+  updateTaskComment,
+  uploadTaskAttachment,
+} from '@/services/boardService'
+import { notifyError, notifySuccess } from '@/services/toastService'
+import { fetchWorkspaceMembers } from '@/services/workspaceService'
+import type { BoardList } from '@/types/board'
+import type { TaskDetails } from '@/types/task'
+import type { WorkspaceMember } from '@/types/workspace'
+
+export type TaskFieldPatch = Partial<{
+  name: string
+  description: string
+  hours_worked: number | null
+  assigned_to: string | null
+  board_list: string
+}>
+
+/**
+ * Loads a task with everything its editor needs (statuses and people) and saves
+ * single-field edits straight away, Jira style. `onChanged` lets a board refresh its cards.
+ * Mount it with `key={reference}` so switching tasks starts from a clean state.
+ */
+export function useTaskDetails(reference: string, onChanged?: () => void) {
+  const [task, setTask] = useState<TaskDetails | null>(null)
+  const [lists, setLists] = useState<BoardList[]>([])
+  const [members, setMembers] = useState<WorkspaceMember[]>([])
+  const [loading, setLoading] = useState(true)
+  const [notFound, setNotFound] = useState(false)
+  const [savingField, setSavingField] = useState<keyof TaskFieldPatch | null>(null)
+  const onChangedRef = useRef(onChanged)
+
+  useEffect(() => {
+    onChangedRef.current = onChanged
+  }, [onChanged])
+
+  const reload = useCallback(async (key: string) => {
+    const details = await fetchTaskDetails(key)
+    setTask(details)
+    return details
+  }, [])
+
+  useEffect(() => {
+    let current = true
+
+    void (async () => {
+      try {
+        const details = await fetchTaskDetails(reference)
+        if (!current) return
+        setTask(details)
+        const [boardLists, workspaceMembers] = await Promise.all([
+          fetchBoardListsNoTasks(details.workspace_uuid, details.board.uuid).catch(() => [] as BoardList[]),
+          fetchWorkspaceMembers(details.workspace_uuid).catch(() => [] as WorkspaceMember[]),
+        ])
+        if (!current) return
+        setLists(boardLists)
+        setMembers(workspaceMembers)
+      } catch {
+        if (current) setNotFound(true)
+      } finally {
+        if (current) setLoading(false)
+      }
+    })()
+
+    return () => {
+      current = false
+    }
+  }, [reference])
+
+  const saveField = useCallback(async (patch: TaskFieldPatch) => {
+    if (!task) return
+    const field = Object.keys(patch)[0] as keyof TaskFieldPatch
+    const previous = task
+    const assignee = patch.assigned_to === undefined
+      ? task.assigned_to
+      : members.find((member) => member.user.uuid === patch.assigned_to)?.user ?? null
+    const nextList = lists.find((list) => list.uuid === (patch.board_list ?? task.board_list))
+
+    const optimistic: TaskDetails = {
+      ...task,
+      ...('name' in patch ? { name: patch.name! } : {}),
+      ...('description' in patch ? { description: patch.description ?? '' } : {}),
+      ...('hours_worked' in patch ? { hours_worked: patch.hours_worked ?? 0 } : {}),
+      assigned_to: assignee,
+      board_list: nextList?.uuid ?? task.board_list,
+      list_name: nextList?.name ?? task.list_name,
+    }
+
+    setTask(optimistic)
+    setSavingField(field)
+    try {
+      await updateTask(task.uuid, {
+        name: optimistic.name,
+        description: optimistic.description ?? '',
+        hours_worked: optimistic.hours_worked ?? null,
+        assigned_to: optimistic.assigned_to?.uuid ?? '',
+        board_list: optimistic.board_list,
+      })
+      onChangedRef.current?.()
+    } catch {
+      setTask(previous)
+    } finally {
+      setSavingField(null)
+    }
+  }, [lists, members, task])
+
+  const refreshAfter = useCallback(async (action: () => Promise<unknown>, success?: string) => {
+    if (!task) return
+    await action()
+    await reload(task.uuid)
+    onChangedRef.current?.()
+    if (success) notifySuccess(success)
+  }, [reload, task])
+
+  const addComment = useCallback((comment: string) => refreshAfter(() => addTaskComment(task!.uuid, comment)), [refreshAfter, task])
+  const editComment = useCallback((uuid: string, comment: string) => refreshAfter(() => updateTaskComment(task!.uuid, uuid, comment)), [refreshAfter, task])
+  const removeComment = useCallback((uuid: string) => refreshAfter(() => deleteTaskComment(task!.uuid, uuid), 'Comment deleted.'), [refreshAfter, task])
+  const removeAttachment = useCallback((uuid: string) => refreshAfter(() => deleteTaskAttachment(task!.uuid, uuid), 'Attachment deleted.'), [refreshAfter, task])
+
+  const uploadAttachments = useCallback(async (files: File[]) => {
+    if (!task || files.length === 0) return
+    let uploaded = 0
+    for (const file of files) {
+      try {
+        await uploadTaskAttachment(task.uuid, file)
+        uploaded += 1
+      } catch {
+        notifyError(`Could not upload ${file.name}.`)
+      }
+    }
+    if (uploaded > 0) {
+      await reload(task.uuid)
+      onChangedRef.current?.()
+      notifySuccess(uploaded === 1 ? 'Attachment uploaded.' : `${uploaded} attachments uploaded.`)
+    }
+  }, [reload, task])
+
+  const remove = useCallback(async () => {
+    if (!task) return
+    await deleteTask(task.uuid)
+    onChangedRef.current?.()
+    notifySuccess(`${task.reference} deleted.`)
+  }, [task])
+
+  return {
+    task,
+    lists,
+    members,
+    loading,
+    notFound,
+    savingField,
+    saveField,
+    addComment,
+    editComment,
+    removeComment,
+    uploadAttachments,
+    removeAttachment,
+    remove,
+  }
+}
+
+export type TaskDetailsState = ReturnType<typeof useTaskDetails>

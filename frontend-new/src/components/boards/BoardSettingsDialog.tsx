@@ -6,12 +6,21 @@ import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { notifyError, notifySuccess } from '@/services/toastService'
+import { BoardBackgroundPicker, type BackgroundChoice } from '@/components/boards/BoardBackgroundPicker'
+import { colorFromPresetKey, presetKeyFromColor } from '@/components/boards/boardBackgrounds'
 import type { Board, BoardList } from '@/types/board'
 
 type BoardSettingsValues = {
   name: string
   description: string
-  image?: FileList
+}
+
+export type BoardSettingsSubmit = {
+  name: string
+  description: string
+  color: string | null
+  image?: File | null
+  removeImage?: boolean
 }
 
 type ListDraft = {
@@ -77,6 +86,7 @@ export function BoardSettingsDialog({
   open,
   board,
   boardLists,
+  coverUrl = null,
   canEditBoardDetails = true,
   isSaving = false,
   isDeletingBoard = false,
@@ -91,11 +101,12 @@ export function BoardSettingsDialog({
   open: boolean
   board: Board | null
   boardLists: BoardList[]
+  coverUrl?: string | null
   canEditBoardDetails?: boolean
   isSaving?: boolean
   isDeletingBoard?: boolean
   onClose: () => void
-  onSubmit: (values: { name: string; description: string; image?: File | null }) => Promise<void> | void
+  onSubmit: (values: BoardSettingsSubmit) => Promise<void> | void
   onCreateList: (name: string) => Promise<void>
   onRenameList: (listUuid: string, name: string) => Promise<void>
   onDeleteList: (listUuid: string) => Promise<void>
@@ -121,6 +132,7 @@ export function BoardSettingsDialog({
   const [listToDelete, setListToDelete] = useState<{ uuid: string; name: string } | null>(null)
   const [isDeletingList, setIsDeletingList] = useState(false)
   const [deleteBoardConfirmOpen, setDeleteBoardConfirmOpen] = useState(false)
+  const [background, setBackground] = useState<BackgroundChoice>({ presetKey: null, image: null, removeImage: false })
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -146,6 +158,7 @@ export function BoardSettingsDialog({
       description: board.description ?? '',
     })
 
+    setBackground({ presetKey: presetKeyFromColor(board.color), image: null, removeImage: false })
     setNewListName('')
     setListDrafts(
       boardLists.map((entry) => ({
@@ -198,7 +211,7 @@ export function BoardSettingsDialog({
   }
 
   return (
-    <Dialog open={open} onClose={isSaving ? undefined : onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={isSaving ? undefined : onClose} fullWidth maxWidth="sm" slotProps={{ paper: { sx: { borderRadius: '12px' } } }}>
       <DialogTitle>Board settings</DialogTitle>
       <DialogContent>
         <Stack
@@ -209,7 +222,9 @@ export function BoardSettingsDialog({
             await onSubmit({
               name: values.name,
               description: values.description,
-              image: values.image?.[0] ?? null,
+              color: colorFromPresetKey(background.presetKey),
+              image: background.image,
+              removeImage: background.removeImage,
             })
           })}
         >
@@ -227,18 +242,16 @@ export function BoardSettingsDialog({
             disabled={!canEditBoardDetails || isSaving}
             {...register('description')}
           />
-          <TextField
-            type="file"
-            slotProps={{ inputLabel: { shrink: true } }}
-            label="Board image"
+          <BoardBackgroundPicker
+            value={background}
+            currentCoverUrl={board?.has_cover ? coverUrl : null}
             disabled={!canEditBoardDetails || isSaving}
-            helperText="Upload a new image to replace the current board image."
-            {...register('image')}
+            onChange={setBackground}
           />
 
           {!canEditBoardDetails ? (
             <Typography variant="body2" color="text.secondary">
-              Only the workspace owner can update board name and description.
+              Only the workspace owner can change the board name, description and background.
             </Typography>
           ) : null}
 
