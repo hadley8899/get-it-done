@@ -77,6 +77,44 @@ class TaskAndCommentFlowTest extends ApiTestCase
         ])->assertStatus(201)->assertJsonPath('points', 13);
     }
 
+    public function test_task_priorities_default_to_normal_validate_and_follow_tasks_across_views(): void
+    {
+        $user = User::factory()->create();
+        Passport::actingAs($user);
+
+        $workspace = Workspace::factory()->create(['user_id' => $user->id]);
+        $board = Board::factory()->create(['workspace_id' => $workspace->id, 'user_id' => $user->id]);
+        $list = BoardList::factory()->create(['board_id' => $board->id, 'name' => 'To do']);
+        $boardUrl = "/boards/{$workspace->uuid}/{$board->uuid}";
+        $createUrl = "$boardUrl/{$list->uuid}/tasks";
+        $data = ['name' => 'Priority task', 'assigned_to' => 'current user'];
+
+        $this->postJson($createUrl, $data)->assertCreated()->assertJsonPath('priority', 'normal');
+
+        foreach (Task::PRIORITIES as $priority) {
+            $this->postJson($createUrl, $data + ['priority' => $priority])
+                ->assertCreated()->assertJsonPath('priority', $priority);
+        }
+
+        $this->postJson($createUrl, $data + ['priority' => 'critical'])->assertUnprocessable()->assertJsonValidationErrors('priority');
+        $this->postJson($createUrl, $data + ['priority' => null])->assertUnprocessable()->assertJsonValidationErrors('priority');
+
+        $task = Task::query()->where('board_list_id', $list->id)->where('priority', 'urgent')->firstOrFail();
+        $taskUrl = "/tasks/{$task->uuid}";
+        $update = ['name' => 'Updated priority task', 'board_list' => $list->uuid];
+
+        $this->putJson($taskUrl, $update + ['priority' => 'invalid'])->assertUnprocessable()->assertJsonValidationErrors('priority');
+        $this->putJson($taskUrl, $update + ['priority' => 'high'])->assertOk()->assertJsonPath('priority', 'high');
+        $this->putJson($taskUrl, $update)->assertOk()->assertJsonPath('priority', 'high');
+        $this->assertSame('high', $task->fresh()->priority);
+
+        $this->getJson($taskUrl)->assertOk()->assertJsonPath('priority', 'high');
+        $cards = collect($this->getJson("$boardUrl/boardLists")->assertOk()->json('0.tasks'))->keyBy('uuid');
+        $this->assertSame('high', $cards[$task->uuid]['priority']);
+        $assigned = collect($this->getJson('/my-work')->assertOk()->json('assigned'))->keyBy('uuid');
+        $this->assertSame('high', $assigned[$task->uuid]['priority']);
+    }
+
     public function test_update_task_changes_board_list_assignee_and_points(): void
     {
         $owner = User::factory()->create();

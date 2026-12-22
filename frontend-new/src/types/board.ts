@@ -1,3 +1,5 @@
+import type { TaskPriority } from '@/types/task'
+
 export type Board = {
   uuid: string
   name: string
@@ -29,6 +31,7 @@ export type BoardTask = {
   /** When the task arrived in its current column. */
   list_entered_at?: string | null
   points?: number | null
+  priority: TaskPriority
   comments_count?: number
   attachments_count?: number
   user?: TaskPerson | null

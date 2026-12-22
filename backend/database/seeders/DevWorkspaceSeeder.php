@@ -272,6 +272,7 @@ class DevWorkspaceSeeder extends Seeder
             'user_id' => $people->random()->id,
             'assigned_to' => fake()->boolean(90) ? $people->random()->id : null,
             'points' => fake()->boolean(70) ? fake()->randomElement(Task::POINT_VALUES) : null,
+            'priority' => fake()->boolean(60) ? Task::DEFAULT_PRIORITY : fake()->randomElement(Task::PRIORITIES),
             'position' => Task::query()->where('board_list_id', $list->id)->count() + 1,
         ];
 

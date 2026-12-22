@@ -13,13 +13,14 @@ import {
 import { notifyError, notifySuccess } from '@/services/toastService'
 import { fetchWorkspaceMembers } from '@/services/workspaceService'
 import type { BoardList } from '@/types/board'
-import type { TaskDetails } from '@/types/task'
+import type { TaskDetails, TaskPriority } from '@/types/task'
 import type { WorkspaceMember } from '@/types/workspace'
 
 export type TaskFieldPatch = Partial<{
   name: string
   description: string
   points: number | null
+  priority: TaskPriority
   assigned_to: string | null
   board_list: string
 }>
@@ -89,6 +90,7 @@ export function useTaskDetails(reference: string, onChanged?: () => void) {
       ...('name' in patch ? { name: patch.name! } : {}),
       ...('description' in patch ? { description: patch.description ?? '' } : {}),
       ...('points' in patch ? { points: patch.points ?? null } : {}),
+      ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
       assigned_to: assignee,
       board_list: nextList?.uuid ?? task.board_list,
       list_name: nextList?.name ?? task.list_name,
@@ -101,6 +103,7 @@ export function useTaskDetails(reference: string, onChanged?: () => void) {
         name: optimistic.name,
         description: optimistic.description ?? '',
         points: optimistic.points ?? null,
+        ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
         assigned_to: optimistic.assigned_to?.uuid ?? '',
         board_list: optimistic.board_list,
       })

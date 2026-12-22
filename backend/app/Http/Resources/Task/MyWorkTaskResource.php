@@ -27,6 +27,7 @@ class MyWorkTaskResource extends JsonResource
             'workspace' => ['uuid' => $board->workspace->uuid, 'name' => $board->workspace->name],
             'assigned_to' => $this->assignedTo ? new UserBasicResource($this->assignedTo) : null,
             'points' => $this->points,
+            'priority' => $this->priority,
             'comments_count' => $this->whenCounted('comments'),
             'attachments_count' => $this->whenCounted('attachments'),
             'updated_at' => $this->updated_at,

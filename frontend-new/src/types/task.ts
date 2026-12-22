@@ -1,3 +1,16 @@
+export const TASK_PRIORITIES = ['low', 'normal', 'high', 'urgent'] as const
+
+export type TaskPriority = (typeof TASK_PRIORITIES)[number]
+
+export const DEFAULT_TASK_PRIORITY: TaskPriority = 'normal'
+
+export const TASK_PRIORITY_LABELS: Record<TaskPriority, string> = {
+  low: 'Low',
+  normal: 'Normal',
+  high: 'High',
+  urgent: 'Urgent',
+}
+
 export type TaskComment = {
   uuid: string
   comment: string
@@ -31,6 +44,7 @@ export type TaskDetails = {
   name: string
   description: string
   points: number | null
+  priority: TaskPriority
   user: {
     uuid: string
     name: string
@@ -60,6 +74,7 @@ export type MyWorkTask = {
   workspace: { uuid: string; name: string }
   assigned_to: { uuid: string; name: string; email: string; avatar?: string | null } | null
   points: number | null
+  priority: TaskPriority
   comments_count?: number
   attachments_count?: number
   updated_at: string

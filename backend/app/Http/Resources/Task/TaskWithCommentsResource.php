@@ -27,6 +27,7 @@ class TaskWithCommentsResource extends JsonResource
             'list_name' => $this->boardList->name,
             'name' => $this->name,
             'points' => $this->points,
+            'priority' => $this->priority,
             'user' => new UserResource($this->user),
             'board_list' => $this->boardList->uuid,
             'assigned_to' => new UserResource($this->assignedTo),

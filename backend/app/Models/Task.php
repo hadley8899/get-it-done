@@ -21,6 +21,14 @@ class Task extends Model
     /** Story-point estimates a task may carry (Fibonacci, as in sprint planning). */
     public const POINT_VALUES = [1, 2, 3, 5, 8, 13, 21];
 
+    public const DEFAULT_PRIORITY = 'normal';
+
+    public const PRIORITIES = ['low', self::DEFAULT_PRIORITY, 'high', 'urgent'];
+
+    protected $attributes = [
+        'priority' => self::DEFAULT_PRIORITY,
+    ];
+
     protected $fillable = [
         'user_id',
         'assigned_to',
@@ -28,6 +36,7 @@ class Task extends Model
         'name',
         'description',
         'points',
+        'priority',
         'position',
     ];
 

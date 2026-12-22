@@ -43,6 +43,7 @@ class StoreTaskRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
             'points' => ['nullable', 'integer', Rule::in(Task::POINT_VALUES)],
+            'priority' => ['sometimes', 'required', 'string', Rule::in(Task::PRIORITIES)],
             'assigned_to' => ['nullable'],
         ];
     }

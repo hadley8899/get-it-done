@@ -41,6 +41,7 @@ class UpdateTaskRequest extends FormRequest
             'board_list' => ['required', 'uuid'],
             'assigned_to' => ['nullable', 'string', 'max:36'],
             'points' => ['nullable', 'integer', Rule::in(Task::POINT_VALUES)],
+            'priority' => ['sometimes', 'required', 'string', Rule::in(Task::PRIORITIES)],
         ];
     }
 }

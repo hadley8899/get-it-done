@@ -1,31 +1,38 @@
-import { Box, Button, Stack, TextField } from '@mui/material'
+import { Box, Button, MenuItem, Stack, TextField } from '@mui/material'
 import { AddRounded, HistoryRounded } from '@mui/icons-material'
 import { useDroppable } from '@dnd-kit/core'
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useState } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { BoardColumnHeader } from '@/components/boards/BoardColumnHeader'
 import { BoardTaskCard } from '@/components/boards/BoardTaskCard'
+import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge'
 import type { BoardList, BoardTask } from '@/types/board'
+import { DEFAULT_TASK_PRIORITY, TASK_PRIORITIES, type TaskPriority } from '@/types/task'
 
-function QuickAddTask({ onCreate }: { onCreate: (name: string) => Promise<void> }) {
+function QuickAddTask({ onCreate }: { onCreate: (name: string, priority: TaskPriority) => Promise<void> }) {
   const [open, setOpen] = useState(false)
-  const [name, setName] = useState('')
-  const [saving, setSaving] = useState(false)
+  const { register, control, handleSubmit, reset, formState: { isSubmitting } } = useForm<{ name: string; priority: TaskPriority }>({
+    defaultValues: { name: '', priority: DEFAULT_TASK_PRIORITY },
+  })
+  const name = useWatch({ control, name: 'name' })
 
-  const submit = async () => {
-    const trimmed = name.trim()
-    if (!trimmed || saving) {
+  const submit = handleSubmit(async (values) => {
+    const trimmed = values.name.trim()
+    if (!trimmed) {
       return
     }
-    setSaving(true)
     try {
-      await onCreate(trimmed)
-      setName('')
+      await onCreate(trimmed, values.priority)
+      reset()
     } catch {
       // The board already showed an error toast; keep the text so it can be retried.
-    } finally {
-      setSaving(false)
     }
+  })
+
+  const close = () => {
+    setOpen(false)
+    reset()
   }
 
   if (!open) {
@@ -42,37 +49,41 @@ function QuickAddTask({ onCreate }: { onCreate: (name: string) => Promise<void> 
   }
 
   return (
-    <Stack spacing={1}>
+    <Stack component="form" spacing={1} onSubmit={submit}>
       <TextField
         autoFocus
         multiline
         size="small"
         placeholder="What needs to be done?"
-        value={name}
-        disabled={saving}
-        onChange={(event) => setName(event.target.value)}
+        disabled={isSubmitting}
+        {...register('name', { required: true })}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.shiftKey) {
             event.preventDefault()
             void submit()
           }
           if (event.key === 'Escape') {
-            setOpen(false)
-            setName('')
-          }
-        }}
-        onBlur={() => {
-          if (!name.trim()) {
-            setOpen(false)
+            close()
           }
         }}
         slotProps={{ input: { sx: { bgcolor: 'background.paper', borderRadius: '8px' } } }}
       />
+      <Controller
+        name="priority"
+        control={control}
+        render={({ field }) => (
+          <TextField {...field} select label="Priority" size="small" disabled={isSubmitting} sx={{ bgcolor: 'background.paper', borderRadius: '8px' }}>
+            {TASK_PRIORITIES.map((priority) => (
+              <MenuItem key={priority} value={priority}><TaskPriorityBadge priority={priority} /></MenuItem>
+            ))}
+          </TextField>
+        )}
+      />
       <Stack direction="row" spacing={1}>
-        <Button size="small" variant="contained" disabled={!name.trim() || saving} onClick={() => void submit()} sx={{ minHeight: 32 }}>
-          {saving ? 'Creating…' : 'Create'}
+        <Button type="submit" size="small" variant="contained" disabled={!name.trim() || isSubmitting} sx={{ minHeight: 32 }}>
+          {isSubmitting ? 'Creating…' : 'Create'}
         </Button>
-        <Button size="small" onClick={() => { setOpen(false); setName('') }} sx={{ minHeight: 32 }}>
+        <Button size="small" onClick={close} disabled={isSubmitting} sx={{ minHeight: 32 }}>
           Cancel
         </Button>
       </Stack>
@@ -99,7 +110,7 @@ export function BoardColumn({
   onOpenTask: (task: BoardTask) => void
   canMoveLeft: boolean
   canMoveRight: boolean
-  onCreateTask: (listUuid: string, name: string) => Promise<void>
+  onCreateTask: (listUuid: string, name: string, priority: TaskPriority) => Promise<void>
   onRenameList: (listUuid: string, name: string) => void
   onMoveList: (listUuid: string, direction: -1 | 1) => void
   onDeleteList: (list: BoardList) => void
@@ -160,7 +171,7 @@ export function BoardColumn({
             {list.hidden_tasks_count} older task{list.hidden_tasks_count === 1 ? '' : 's'} ·&nbsp;<Box component="span" sx={{ color: 'primary.main', fontWeight: 600 }}>View all</Box>
           </Button>
         ) : null}
-        <QuickAddTask onCreate={(name) => onCreateTask(list.uuid, name)} />
+        <QuickAddTask onCreate={(name, priority) => onCreateTask(list.uuid, name, priority)} />
       </Box>
     </Box>
   )

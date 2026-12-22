@@ -2,6 +2,8 @@ import { Box, Breadcrumbs, Button, IconButton, InputAdornment, Link, Stack, Text
 import { SearchRounded, SettingsOutlined } from '@mui/icons-material'
 import { Link as RouterLink } from 'react-router-dom'
 import { UserAvatar } from '@/components/UserAvatar'
+import { TaskPriorityFilter } from '@/components/tasks/TaskPriorityFilter'
+import type { TaskPriority } from '@/types/task'
 import type { WorkspaceMember } from '@/types/workspace'
 
 export const UNASSIGNED_FILTER = 'unassigned'
@@ -39,6 +41,8 @@ export function BoardToolbar({
   members,
   assigneeFilter,
   onToggleAssignee,
+  priorityFilter,
+  onPriorityFilterChange,
   onClearFilters,
   onOpenSettings,
   onBackground,
@@ -50,11 +54,13 @@ export function BoardToolbar({
   members: WorkspaceMember[]
   assigneeFilter: string[]
   onToggleAssignee: (key: string) => void
+  priorityFilter: TaskPriority | ''
+  onPriorityFilterChange: (priority: TaskPriority | '') => void
   onClearFilters: () => void
   onOpenSettings: () => void
   onBackground: boolean
 }) {
-  const hasFilters = search.trim() !== '' || assigneeFilter.length > 0
+  const hasFilters = search.trim() !== '' || assigneeFilter.length > 0 || priorityFilter !== ''
 
   return (
     <Stack
@@ -123,6 +129,7 @@ export function BoardToolbar({
             <UserAvatar user={null} size={32} />
           </FilterAvatar>
         </Stack>
+        <TaskPriorityFilter value={priorityFilter} onChange={onPriorityFilterChange} />
         {hasFilters ? (
           <Button size="small" onClick={onClearFilters} sx={{ minHeight: 32 }}>
             Clear filters

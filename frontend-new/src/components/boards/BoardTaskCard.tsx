@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities'
 import type { ReactNode } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { UserAvatar } from '@/components/UserAvatar'
+import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge'
 import type { BoardTask } from '@/types/board'
 
 function MetaIcon({ icon, label, count }: { icon: ReactNode; label: string; count?: number }) {
@@ -40,22 +41,26 @@ export function BoardTaskCardBody({ task, isOverlay = false }: { task: BoardTask
         '&:hover': isOverlay ? undefined : { bgcolor: 'action.hover' },
       }}
     >
-      <Typography
-        variant="body2"
-        sx={{
-          fontWeight: 500,
-          lineHeight: compact ? 1.35 : 1.45,
-          fontSize: compact ? 13 : undefined,
-          mb: compact ? 0.5 : 1.25,
-          overflowWrap: 'anywhere',
-          display: '-webkit-box',
-          WebkitLineClamp: compact ? 2 : 3,
-          WebkitBoxOrient: 'vertical',
-          overflow: 'hidden',
-        }}
-      >
-        {task.name}
-      </Typography>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'flex-start', mb: compact ? 0.5 : 1.25 }}>
+        <Typography
+          variant="body2"
+          sx={{
+            fontWeight: 500,
+            lineHeight: compact ? 1.35 : 1.45,
+            fontSize: compact ? 13 : undefined,
+            flex: 1,
+            minWidth: 0,
+            overflowWrap: 'anywhere',
+            display: '-webkit-box',
+            WebkitLineClamp: compact ? 2 : 3,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          {task.name}
+        </Typography>
+        <TaskPriorityBadge priority={task.priority} />
+      </Stack>
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
         <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
           {task.reference}

@@ -18,11 +18,13 @@ use App\Http\Resources\BoardLists\BoardListWithTasksResource;
 use App\Http\Resources\Task\TaskResource;
 use App\Models\Board;
 use App\Models\BoardList;
+use App\Models\Task;
 use App\Models\Workspace;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Validation\Rule;
 use Throwable;
 
 class BoardListController extends Controller
@@ -44,7 +46,8 @@ class BoardListController extends Controller
      */
     public function completedTasks(Workspace $workspace, Board $board, BoardList $boardList, Request $request): AnonymousResourceCollection
     {
-        $tasks = (new BoardListCompletedTasksService())->completedTasks($workspace, $board, $boardList, $request->query('search'));
+        $filters = $request->validate(['priority' => ['nullable', 'string', Rule::in(Task::PRIORITIES)]]);
+        $tasks = (new BoardListCompletedTasksService())->completedTasks($workspace, $board, $boardList, $request->query('search'), $filters['priority'] ?? null);
 
         return TaskResource::collection($tasks);
     }

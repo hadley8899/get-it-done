@@ -21,7 +21,7 @@ class BoardListCompletedTasksService
      *
      * @throws WorkspaceException
      */
-    public function completedTasks(Workspace $workspace, Board $board, BoardList $boardList, ?string $search): LengthAwarePaginator
+    public function completedTasks(Workspace $workspace, Board $board, BoardList $boardList, ?string $search, ?string $priority = null): LengthAwarePaginator
     {
         if (!WorkspacePermissionService::userHasAccessToWorkspace(AuthHelper::getLoggedInUser(), $workspace)) {
             throw WorkspaceException::noAccessToWorkspace();
@@ -35,6 +35,7 @@ class BoardListCompletedTasksService
 
         return Task::query()
             ->where('board_list_id', $boardList->id)
+            ->when($priority !== null, fn ($query) => $query->where('priority', $priority))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($matches) use ($search) {
                     $matches->where('name', 'like', '%'.addcslashes($search, '%_\\').'%');

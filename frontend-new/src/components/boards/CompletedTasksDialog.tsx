@@ -17,8 +17,11 @@ import {
 } from '@mui/material'
 import { CloseRounded, SearchRounded } from '@mui/icons-material'
 import { UserAvatar } from '@/components/UserAvatar'
+import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge'
+import { TaskPriorityFilter } from '@/components/tasks/TaskPriorityFilter'
 import { fetchCompletedTasks } from '@/services/boardService'
 import type { BoardList, BoardTask } from '@/types/board'
+import type { TaskPriority } from '@/types/task'
 
 type Loaded = { key: string; tasks: BoardTask[]; page: number; lastPage: number; total: number }
 
@@ -51,6 +54,7 @@ function CompletedTaskRow({ task, onOpen }: { task: BoardTask; onOpen: () => voi
           {task.reference}
         </Typography>
       </Box>
+      <TaskPriorityBadge priority={task.priority} />
       {task.points ? (
         <Typography
           variant="caption"
@@ -76,6 +80,8 @@ export function CompletedTasksDialog({
   workspaceUuid,
   boardUuid,
   refreshKey,
+  priorityFilter,
+  onPriorityFilterChange,
   onClose,
   onOpenTask,
 }: {
@@ -84,6 +90,8 @@ export function CompletedTasksDialog({
   boardUuid: string
   /** Changes when the board reloads, so edits made from the task dialog show here too. */
   refreshKey: number
+  priorityFilter: TaskPriority | ''
+  onPriorityFilterChange: (priority: TaskPriority | '') => void
   onClose: () => void
   onOpenTask: (reference: string) => void
 }) {
@@ -93,7 +101,7 @@ export function CompletedTasksDialog({
   const [loadingMore, setLoadingMore] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
   const listUuid = list?.uuid ?? null
-  const requestKey = `${listUuid}|${debouncedSearch}|${refreshKey}`
+  const requestKey = `${listUuid}|${debouncedSearch}|${priorityFilter}|${refreshKey}`
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250)
@@ -103,7 +111,7 @@ export function CompletedTasksDialog({
   useEffect(() => {
     if (!listUuid) return
     let cancelled = false
-    fetchCompletedTasks(workspaceUuid, boardUuid, listUuid, { search: debouncedSearch, page: 1 })
+    fetchCompletedTasks(workspaceUuid, boardUuid, listUuid, { search: debouncedSearch, page: 1, priority: priorityFilter })
       .then((result) => {
         if (cancelled) return
         setFailed(null)
@@ -115,7 +123,7 @@ export function CompletedTasksDialog({
     return () => {
       cancelled = true
     }
-  }, [boardUuid, debouncedSearch, listUuid, requestKey, workspaceUuid])
+  }, [boardUuid, debouncedSearch, listUuid, priorityFilter, requestKey, workspaceUuid])
 
   const current = loaded?.key === requestKey ? loaded : null
   const loading = !current && failed !== requestKey
@@ -125,8 +133,10 @@ export function CompletedTasksDialog({
     if (!current || !listUuid) return
     setLoadingMore(true)
     try {
-      const result = await fetchCompletedTasks(workspaceUuid, boardUuid, listUuid, { search: debouncedSearch, page: current.page + 1 })
-      setLoaded({ ...current, tasks: [...current.tasks, ...result.data], page: result.meta.current_page, lastPage: result.meta.last_page })
+      const result = await fetchCompletedTasks(workspaceUuid, boardUuid, listUuid, { search: debouncedSearch, page: current.page + 1, priority: priorityFilter })
+      setLoaded((previous) => previous?.key === current.key
+        ? { ...previous, tasks: [...previous.tasks, ...result.data], page: result.meta.current_page, lastPage: result.meta.last_page }
+        : previous)
     } catch {
       // The API client shows the error.
     } finally {
@@ -151,7 +161,7 @@ export function CompletedTasksDialog({
           <CloseRounded />
         </IconButton>
       </DialogTitle>
-      <Box sx={{ px: 3, pb: 1.5 }}>
+      <Stack spacing={1} direction={{ xs: 'column', sm: 'row' }} sx={{ px: 3, pb: 1.5 }}>
         <TextField
           autoFocus
           fullWidth
@@ -169,7 +179,8 @@ export function CompletedTasksDialog({
             },
           }}
         />
-      </Box>
+        <TaskPriorityFilter value={priorityFilter} onChange={onPriorityFilterChange} />
+      </Stack>
       <DialogContent dividers sx={{ px: 1.5, pt: 0 }}>
         {loading ? (
           <Stack sx={{ alignItems: 'center', py: 6 }}>
@@ -181,7 +192,7 @@ export function CompletedTasksDialog({
           </Typography>
         ) : groups.length === 0 ? (
           <Typography color="text.secondary" sx={{ textAlign: 'center', py: 6 }}>
-            {debouncedSearch ? 'No tasks match your search.' : 'No tasks in this column yet.'}
+            {debouncedSearch || priorityFilter ? 'No tasks match your filters.' : 'No tasks in this column yet.'}
           </Typography>
         ) : (
           <>

@@ -1,6 +1,6 @@
 import { api } from '@/api/api'
 import type { Board, BoardList, BoardTask, BoardTemplate, BoardTemplateItem } from '@/types/board'
-import type { TaskDetails } from '@/types/task'
+import type { TaskDetails, TaskPriority } from '@/types/task'
 
 export const fetchBoards = async (workspaceUuid: string) => {
   const { data } = await api.get<{ data: Board[] }>(`boards/${workspaceUuid}`)
@@ -163,10 +163,10 @@ export const fetchCompletedTasks = async (
   workspaceUuid: string,
   boardUuid: string,
   listUuid: string,
-  { search, page }: { search: string; page: number },
+  { search, page, priority }: { search: string; page: number; priority?: TaskPriority | '' },
 ) => {
   const { data } = await api.get<CompletedTasksPage>(`boards/${workspaceUuid}/${boardUuid}/boardLists/${listUuid}/completed-tasks`, {
-    params: { search: search || undefined, page },
+    params: { search: search || undefined, page, priority: priority || undefined },
   })
   return data
 }
@@ -206,6 +206,7 @@ export const createTask = async (
     name: string
     description: string
     points: number | null
+    priority: TaskPriority
     assigned_to: string
   },
 ) => {
@@ -224,6 +225,7 @@ export const updateTask = async (
     name: string
     description: string
     points: number | null
+    priority?: TaskPriority
     assigned_to: string
     board_list: string
   },

@@ -33,15 +33,17 @@ import { forgetLastBoard, rememberLastBoard } from '@/services/lastBoardService'
 import { notifyError, notifySuccess } from '@/services/toastService'
 import { fetchWorkspaceMembers } from '@/services/workspaceService'
 import type { Board, BoardList, BoardTask } from '@/types/board'
+import { DEFAULT_TASK_PRIORITY, type TaskPriority } from '@/types/task'
 import type { Workspace, WorkspaceMember } from '@/types/workspace'
 
-function matchesFilters(task: BoardTask, search: string, assignees: string[]) {
+function matchesFilters(task: BoardTask, search: string, assignees: string[], priority: TaskPriority | '') {
   if (assignees.length > 0) {
     const key = task.assigned_to?.uuid ?? UNASSIGNED_FILTER
     if (!assignees.includes(key)) {
       return false
     }
   }
+  if (priority && (task.priority ?? DEFAULT_TASK_PRIORITY) !== priority) return false
   const term = search.trim().toLowerCase()
   return !term || `${task.reference} ${task.name}`.toLowerCase().includes(term)
 }
@@ -80,6 +82,7 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
   const [loading, setLoading] = useState(true)
   const [search, setSearch] = useState('')
   const [assigneeFilter, setAssigneeFilter] = useState<string[]>([])
+  const [priorityFilter, setPriorityFilter] = useState<TaskPriority | ''>('')
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [savingSettings, setSavingSettings] = useState(false)
   const [deletingBoard, setDeletingBoard] = useState(false)
@@ -161,10 +164,10 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
   const visibleTasksByList = useMemo(() => {
     const result: Record<string, BoardTask[]> = {}
     for (const list of boardLists) {
-      result[list.uuid] = list.tasks.filter((task) => matchesFilters(task, search, assigneeFilter))
+      result[list.uuid] = list.tasks.filter((task) => matchesFilters(task, search, assigneeFilter, priorityFilter))
     }
     return result
-  }, [assigneeFilter, boardLists, search])
+  }, [assigneeFilter, boardLists, priorityFilter, search])
 
   const listToDeleteTaskCount = (listToDelete?.tasks.length ?? 0) + (listToDelete?.hidden_tasks_count ?? 0)
 
@@ -176,9 +179,9 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
     })
   }
 
-  const handleCreateTask = async (listUuid: string, name: string) => {
+  const handleCreateTask = async (listUuid: string, name: string, priority: TaskPriority) => {
     try {
-      await createTask(workspaceUuid, uuid, listUuid, { name, description: '', points: null, assigned_to: '' })
+      await createTask(workspaceUuid, uuid, listUuid, { name, description: '', points: null, priority, assigned_to: '' })
       await refreshLists()
     } catch {
       notifyError('Could not create the task.')
@@ -251,9 +254,12 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
         onToggleAssignee={(key) =>
           setAssigneeFilter((current) => (current.includes(key) ? current.filter((entry) => entry !== key) : [...current, key]))
         }
+        priorityFilter={priorityFilter}
+        onPriorityFilterChange={setPriorityFilter}
         onClearFilters={() => {
           setSearch('')
           setAssigneeFilter([])
+          setPriorityFilter('')
         }}
         onOpenSettings={() => setSettingsOpen(true)}
         onBackground={Boolean(background)}
@@ -327,6 +333,8 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
         workspaceUuid={workspaceUuid}
         boardUuid={uuid}
         refreshKey={listsVersion}
+        priorityFilter={priorityFilter}
+        onPriorityFilterChange={setPriorityFilter}
         onClose={() => setCompletedListUuid(null)}
         onOpenTask={openTask}
       />

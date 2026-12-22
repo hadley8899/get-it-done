@@ -1,10 +1,11 @@
 import { Box, MenuItem, Paper, Select, Stack, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { UserAvatar } from '@/components/UserAvatar'
+import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge'
 import { formatRelative } from '@/components/tasks/formatRelative'
 import type { TaskFieldPatch } from '@/hooks/useTaskDetails'
 import type { BoardList } from '@/types/board'
-import { STORY_POINT_VALUES, type TaskDetails } from '@/types/task'
+import { DEFAULT_TASK_PRIORITY, STORY_POINT_VALUES, TASK_PRIORITIES, type TaskDetails, type TaskPriority } from '@/types/task'
 import type { WorkspaceMember } from '@/types/workspace'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -30,11 +31,13 @@ export function TaskSidePanel({
   lists,
   members,
   onSave,
+  saving,
 }: {
   task: TaskDetails
   lists: BoardList[]
   members: WorkspaceMember[]
   onSave: (patch: TaskFieldPatch) => void
+  saving: boolean
 }) {
   const people = members.map((member) => member.user)
   if (task.assigned_to && !people.some((person) => person.uuid === task.assigned_to?.uuid)) {
@@ -113,6 +116,24 @@ export function TaskSidePanel({
               <UserAvatar user={task.user} size={24} showTooltip={false} />
               <Typography variant="body2" noWrap>{task.user?.name ?? 'Unknown'}</Typography>
             </Stack>
+          </Field>
+          <Field label="Priority">
+            <Select
+              value={task.priority ?? DEFAULT_TASK_PRIORITY}
+              size="small"
+              disabled={saving}
+              inputProps={{ 'aria-label': 'Priority' }}
+              onChange={(event) => {
+                const priority = event.target.value as TaskPriority
+                if (priority !== (task.priority ?? DEFAULT_TASK_PRIORITY)) onSave({ priority })
+              }}
+              renderValue={(value) => <TaskPriorityBadge priority={value} />}
+              sx={quietSelectSx}
+            >
+              {TASK_PRIORITIES.map((priority) => (
+                <MenuItem key={priority} value={priority}><TaskPriorityBadge priority={priority} /></MenuItem>
+              ))}
+            </Select>
           </Field>
           <Field label="Story points">
             <Select

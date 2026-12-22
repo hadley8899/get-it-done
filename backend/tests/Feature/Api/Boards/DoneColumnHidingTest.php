@@ -99,6 +99,7 @@ class DoneColumnHidingTest extends ApiTestCase
         $this->taskIn($done, $user, 'Release notes', now()->subDays(3));
         $this->taskIn($done, $user, 'Fix login bug', now()->subDays(20));
         $old = $this->taskIn($done, $user, 'Old migration', now()->subDays(200));
+        $old->update(['priority' => 'urgent']);
 
         $url = "/boards/{$workspace->uuid}/{$board->uuid}/boardLists/{$done->uuid}/completed-tasks";
 
@@ -110,6 +111,8 @@ class DoneColumnHidingTest extends ApiTestCase
 
         $this->getJson($url.'?search=login')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.name', 'Fix login bug');
         $this->getJson($url.'?search=TASK-'.$old->id)->assertOk()->assertJsonPath('data.0.uuid', $old->uuid);
+        $this->getJson($url.'?priority=urgent')->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.priority', 'urgent');
+        $this->getJson($url.'?priority=invalid')->assertUnprocessable()->assertJsonValidationErrors('priority');
     }
 
     public function test_completed_tasks_require_workspace_access(): void

@@ -122,7 +122,7 @@ export function TaskView({
         </Stack>
         <Box sx={{ order: { xs: -1, md: 0 } }}>
           <Box sx={{ position: { md: 'sticky' }, top: { md: 16 } }}>
-            <TaskSidePanel task={task} lists={state.lists} members={state.members} onSave={(patch) => void state.saveField(patch)} />
+            <TaskSidePanel task={task} lists={state.lists} members={state.members} saving={state.savingField !== null} onSave={(patch) => void state.saveField(patch)} />
           </Box>
         </Box>
       </Box>

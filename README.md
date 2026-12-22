@@ -6,7 +6,7 @@ Get It Done is a task and workspace management app for individuals and teams. Or
 
 - Create and manage personal or shared workspaces, with member management and email invitations.
 - Create boards and custom lists, reorder tasks, and reuse board templates.
-- Assign tasks to workspace members, estimate work with story points, add descriptions, comments, and file or image attachments.
+- Assign tasks to workspace members, set and filter task priorities, estimate work with story points, and add descriptions, comments, or file and image attachments.
 - View assigned and recently updated tasks on the dashboard, with configurable completed-task visibility.
 - Organise notes and knowledgebases into nested categories with Markdown content.
 - Register and verify email addresses, reset passwords, manage active sessions, and optionally enable authenticator-app two-factor authentication.
@@ -79,7 +79,8 @@ Two-factor authentication is optional and can be enabled from **Settings → Sec
 - [x] Add support for files and images on tasks
 - [x] Add optional authenticator-app two-factor authentication
 - [x] Add task estimates (story points)
-- [ ] Add task due dates and priority
+- [x] Add task priorities (Low, Normal, High, Urgent)
+- [ ] Add task due dates
 - [ ] Add files and images to knowledgebases
 - [ ] Create events and a calendar
 - [ ] Add user notifications via push, email, or both
