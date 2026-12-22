@@ -63,7 +63,13 @@ const router = createBrowserRouter([
   {
     path: '/',
     element: <ProtectedRoute />,
-    children: [{ path: '/user/logout', lazy: page(() => import('@/pages/auth/LogoutPage'), 'LogoutPage') }],
+    children: [
+      { path: '/user/logout', lazy: page(() => import('@/pages/auth/LogoutPage'), 'LogoutPage') },
+      {
+        path: '/user/replace-temporary-password',
+        lazy: page(() => import('@/pages/auth/ReplaceTemporaryPasswordPage'), 'ReplaceTemporaryPasswordPage'),
+      },
+    ],
   },
   { path: '*', lazy: page(() => import('@/pages/NotFoundPage'), 'NotFoundPage') },
 ])

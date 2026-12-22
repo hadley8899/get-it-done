@@ -31,6 +31,7 @@ class UserDetailsResource extends JsonResource
             'email' => $this->email,
             'avatar' => $this->avatar,
             'is_verified' => $this->hasVerifiedEmail(),
+            'must_change_password' => (bool) $this->must_change_password,
             'timezone' => $this->timezone,
             'preferences' => UserPreferences::forUser($this->resource),
             'created_at' => (new Carbon(Date::toUserTime($this->created_at)))->diffForHumans(),

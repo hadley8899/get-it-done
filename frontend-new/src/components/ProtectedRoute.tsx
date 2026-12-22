@@ -19,5 +19,14 @@ export function ProtectedRoute() {
     return <Navigate to={`/login?returnUrl=${encodeURIComponent(returnUrl)}`} replace />
   }
 
+  const changingPassword = location.pathname === '/user/replace-temporary-password'
+  if (auth.user?.must_change_password && !changingPassword && location.pathname !== '/user/logout') {
+    return <Navigate to="/user/replace-temporary-password" replace />
+  }
+
+  if (changingPassword && !auth.user?.must_change_password) {
+    return <Navigate to="/workspaces" replace />
+  }
+
   return <Outlet />
 }

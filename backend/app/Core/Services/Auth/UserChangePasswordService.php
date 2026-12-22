@@ -3,9 +3,11 @@
 namespace App\Core\Services\Auth;
 
 use App\Http\Requests\Auth\ChangePasswordRequest;
+use App\Models\User;
 use App\Notifications\PasswordChanged;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class UserChangePasswordService
@@ -19,16 +21,28 @@ class UserChangePasswordService
      */
     public function changePassword(ChangePasswordRequest $request): JsonResponse
     {
-        if (!password_verify($request->get('current_password'), Auth::user()->password)) {
-            // The current password is wrong
-            throw ValidationException::withMessages(['current_password' => 'The current password is incorrect']);
-        }
+        $user = DB::transaction(function () use ($request): ?User {
+            $user = User::query()->lockForUpdate()->findOrFail($request->user()->id);
+            if (!Hash::check($request->validated('current_password'), $user->password)) {
+                throw ValidationException::withMessages(['current_password' => 'The current password is incorrect']);
+            }
 
-        Auth::user()->password = bcrypt($request->get('new_password'));
+            $forcedChange = $user->must_change_password;
+            $user->forceFill([
+                'password' => Hash::make($request->validated('new_password')),
+                'must_change_password' => false,
+            ])->saveOrFail();
 
-        Auth::user()->save();
+            if ($forcedChange) {
+                $user->tokens()->update(['revoked' => true]);
 
-        Auth::user()->notify(new PasswordChanged());
+                return null;
+            }
+
+            return $user;
+        });
+
+        $user?->notify(new PasswordChanged());
 
         return response()->json(['success' => true]);
     }

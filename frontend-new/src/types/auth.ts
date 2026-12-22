@@ -29,6 +29,7 @@ export type LoggedInUser = {
   created_at: string
   email: string
   is_verified: boolean
+  must_change_password: boolean
   name: string
   permissions: string[]
 }

@@ -5,8 +5,10 @@ namespace App\Core\Services\Auth;
 use App\Core\Services\Auth\UserSessionService;
 use App\Exceptions\UserException;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Laravel\Passport\ClientRepository;
 use RuntimeException;
 
@@ -32,7 +34,23 @@ class LoginService
             throw UserException::userNotFound();
         }
 
-        return response()->json(['token' => $this->createPassportToken($user)]);
+        $token = $user->must_change_password
+            ? $this->issueTemporaryPasswordToken($user)
+            : $this->createPassportToken($user);
+
+        return response()->json(['token' => $token]);
+    }
+
+    private function issueTemporaryPasswordToken(User $authenticatedUser): string
+    {
+        return DB::transaction(function () use ($authenticatedUser): string {
+            $user = User::query()->lockForUpdate()->findOrFail($authenticatedUser->id);
+            if (!hash_equals($authenticatedUser->getAuthPassword(), $user->getAuthPassword())) {
+                throw UserException::invalidLogin();
+            }
+
+            return $this->createPassportToken($user);
+        });
     }
 
     private function createPassportToken($user): string

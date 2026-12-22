@@ -20,6 +20,8 @@ use App\Notifications\PasswordResetRequest as PasswordResetRequestNotification;
 use App\Notifications\PasswordResetSuccess;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -155,10 +157,28 @@ class AuthController extends Controller
         $status = Password::broker()->reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             static function (User $user, string $password) {
-                $user->password = bcrypt($password);
-                $user->setRememberToken(Str::random(60));
-                $user->save();
-                $user->notify(new PasswordResetSuccess());
+                $notify = DB::transaction(static function () use ($user, $password): bool {
+                    $account = User::query()->lockForUpdate()->findOrFail($user->id);
+                    $forcedChange = $account->must_change_password;
+                    if ($forcedChange && Hash::check($password, $account->password)) {
+                        throw ValidationException::withMessages(['password' => 'Choose a password different from your temporary password.']);
+                    }
+                    $account->forceFill([
+                        'password' => Hash::make($password),
+                        'must_change_password' => false,
+                    ]);
+                    $account->setRememberToken(Str::random(60));
+                    $account->saveOrFail();
+                    if ($forcedChange) {
+                        $account->tokens()->update(['revoked' => true]);
+                    }
+
+                    return !$forcedChange;
+                });
+
+                if ($notify) {
+                    $user->notify(new PasswordResetSuccess());
+                }
             }
         );
 

@@ -15,6 +15,7 @@ use App\Http\Controllers\MyWorkController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceMembersController;
 use App\Http\Middleware\EnsureResourceOwner;
+use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureWorkspaceAccess;
 use Illuminate\Support\Facades\Route;
 
@@ -44,17 +45,21 @@ Route::prefix('user')->group(function () {
 // Details for workspace invite, Needs to be public
 Route::get('workspace-members/details/{workspaceInvite:uuid}', [WorkspaceMembersController::class, 'details'])->name('workspace-members.details');
 
-Route::middleware(['auth:api'])->group(function () {
-
+Route::middleware('auth:api')->group(function () {
     Route::prefix('user')->group(function () {
         Route::get('details', [AuthController::class, 'userDetails']);
-        Route::post('update', [AuthController::class, 'update']);
         Route::post('change-password', [AuthController::class, 'changePassword']);
+        Route::get('logout', [AuthController::class, 'logout']);
+    });
+});
+
+Route::middleware(['auth:api', EnsurePasswordChanged::class])->group(function () {
+    Route::prefix('user')->group(function () {
+        Route::post('update', [AuthController::class, 'update']);
         Route::post('preferences', [UserSettingsController::class, 'updatePreferences']);
         Route::get('sessions', [UserSettingsController::class, 'sessions']);
         Route::post('sessions/revoke-others', [UserSettingsController::class, 'revokeOtherSessions']);
         Route::delete('sessions/{session}', [UserSettingsController::class, 'revokeSession']);
-        Route::get('logout', [AuthController::class, 'logout']);
     });
 
     Route::prefix('boards')->middleware(EnsureWorkspaceAccess::class)->scopeBindings()->group(function () {
