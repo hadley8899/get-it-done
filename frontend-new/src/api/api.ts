@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { apiErrorMessage } from '@/api/apiErrorMessage'
 import { notifyError } from '@/services/toastService'
 
 export const baseURL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
@@ -61,6 +62,8 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
+    if (axios.isCancel(error)) return Promise.reject(error)
+
     if (error?.response?.status === 401) {
       const hadToken = Boolean(localStorage.getItem(TOKEN_KEY))
       const alreadyDispatched = sessionStorage.getItem(AUTH_EXPIRED_FLAG_KEY) === '1'
@@ -79,13 +82,8 @@ api.interceptors.response.use(
       error?.config?.headers?.['X-Skip-Error-Toast'] === '1' ||
       error?.config?.headers?.['x-skip-error-toast'] === '1'
 
-    const message =
-      (error?.response?.data?.message as string | undefined) ??
-      (typeof error?.message === 'string' && error.message.trim() ? error.message : null) ??
-      'Request failed.'
-
     if (!skipToast) {
-      notifyError(message)
+      notifyError(apiErrorMessage(error))
     }
     return Promise.reject(error)
   },

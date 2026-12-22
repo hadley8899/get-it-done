@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { apiErrorMessage } from '@/api/apiErrorMessage'
 import { Alert, Button, Link, Stack, TextField } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom'
@@ -48,7 +49,7 @@ export function RegisterPage() {
               await auth.register(values.name, values.email, values.password, values.confirmPassword)
               navigate(searchParams.get('returnToInvites') === '1' ? '/workspaces/invites' : '/dashboard', { replace: true })
             } catch (error) {
-              setErrorMessage(error instanceof Error ? error.message : 'Registration failed.')
+              setErrorMessage(apiErrorMessage(error, 'Couldn’t create your account. Please try again.'))
             }
           })}
         >

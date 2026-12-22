@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { apiErrorMessage } from '@/api/apiErrorMessage'
 import { Alert, Button, Link, Stack, TextField } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { Link as RouterLink, useNavigate, useParams } from 'react-router-dom'
@@ -42,7 +43,7 @@ export function ForgotPasswordConfirmPage() {
         setTokenValid(true)
       } catch (error) {
         setTokenValid(false)
-        setErrorMessage(error instanceof Error ? error.message : 'Reset link is invalid or expired.')
+        setErrorMessage(apiErrorMessage(error, 'This reset link is invalid or has expired. Request a new one.'))
       } finally {
         setTokenChecking(false)
       }
@@ -88,7 +89,7 @@ export function ForgotPasswordConfirmPage() {
                   navigate('/login', { replace: true })
                 }, 900)
               } catch (error) {
-                setErrorMessage(error instanceof Error ? error.message : 'Password reset failed.')
+                setErrorMessage(apiErrorMessage(error, 'Couldn’t reset your password. Please try again.'))
               }
             })}
           >

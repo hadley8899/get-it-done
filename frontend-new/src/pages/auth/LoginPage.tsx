@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { apiErrorMessage } from '@/api/apiErrorMessage'
 import { Alert, Box, Button, CircularProgress, IconButton, InputAdornment, Link, Stack, TextField, Typography } from '@mui/material'
 import { LockOutlined, MailOutlineRounded, VisibilityOffOutlined, VisibilityOutlined } from '@mui/icons-material'
 import { useForm } from 'react-hook-form'
@@ -60,7 +61,7 @@ export function LoginPage() {
             setValue('code', '')
             navigate(returnUrl, { replace: true })
           } catch (error) {
-            setErrorMessage(error instanceof Error ? error.message : 'Login failed.')
+            setErrorMessage(apiErrorMessage(error, 'Couldn’t sign you in. Please try again.'))
           }
         })}
       >
@@ -80,7 +81,7 @@ export function LoginPage() {
             <TextField
               label="Email"
               type="email"
-              autoComplete="email"
+              autoComplete="username"
               autoFocus
               fullWidth
               error={Boolean(errors.email)}

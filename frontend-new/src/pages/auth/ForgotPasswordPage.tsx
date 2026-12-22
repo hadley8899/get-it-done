@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { apiErrorMessage } from '@/api/apiErrorMessage'
 import { Alert, Button, Link, Stack, TextField } from '@mui/material'
 import { useForm } from 'react-hook-form'
 import { Link as RouterLink } from 'react-router-dom'
@@ -46,7 +47,7 @@ export function ForgotPasswordPage() {
               await requestPasswordReset(values.email)
               setSuccessMessage('If an account exists for that email, a reset link has been sent.')
             } catch (error) {
-              setErrorMessage(error instanceof Error ? error.message : 'Could not send password reset email.')
+              setErrorMessage(apiErrorMessage(error, 'Couldn’t send the reset email. Please try again.'))
             }
           })}
         >
