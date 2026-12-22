@@ -3,10 +3,11 @@ import type { ForgotPasswordResponse, LoggedInUser, LoginResponse, RegisterRespo
 
 export const USER_STORAGE_KEY = 'userData'
 
-export const login = async (email: string, password: string) => {
+export const login = async (email: string, password: string, code?: string) => {
   const formData = new FormData()
   formData.append('email', email)
   formData.append('password', password)
+  if (code) formData.append('code', code)
 
   const { data } = await api.post<LoginResponse>('login', formData)
   return data

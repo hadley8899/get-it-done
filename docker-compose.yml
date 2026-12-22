@@ -5,9 +5,12 @@ services:
       dockerfile: docker/php/Dockerfile
     container_name: get-it-done-backend
     working_dir: /var/www/html
+    user: "${LOCAL_UID:-0}:${LOCAL_GID:-0}"
     volumes:
       - ./backend:/var/www/html
     environment:
+      HOME: /tmp
+      COMPOSER_HOME: /tmp/composer
       APP_ENV: local
       APP_DEBUG: "true"
       APP_URL: http://localhost:${BACKEND_PORT:-8000}
@@ -23,7 +26,7 @@ services:
       MAIL_HOST: mailhog
       MAIL_PORT: 1025
     ports:
-      - "${BACKEND_PORT:-8000}:8000"
+      - "${BIND_ADDRESS:-127.0.0.1}:${BACKEND_PORT:-8000}:8000"
     depends_on:
       db:
         condition: service_healthy
@@ -40,7 +43,7 @@ services:
       MYSQL_USER: get_it_done_user
       MYSQL_PASSWORD: password
     ports:
-      - "${DB_FORWARD_PORT:-3307}:3306"
+      - "${BIND_ADDRESS:-127.0.0.1}:${DB_FORWARD_PORT:-3307}:3306"
     volumes:
       - mysql_data:/var/lib/mysql
       - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
@@ -54,7 +57,8 @@ services:
     image: mailhog/mailhog:v1.0.1
     container_name: get-it-done-mailhog
     ports:
-      - "${MAILHOG_PORT:-8026}:8025"
+      - "${BIND_ADDRESS:-127.0.0.1}:${MAILHOG_PORT:-8026}:8025"
 
 volumes:
   mysql_data:
+    name: ${MYSQL_VOLUME_NAME:-${COMPOSE_PROJECT_NAME:-get-it-done}_mysql_data}

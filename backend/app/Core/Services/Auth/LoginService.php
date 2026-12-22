@@ -2,7 +2,6 @@
 
 namespace App\Core\Services\Auth;
 
-use App\Core\Services\Auth\UserSessionService;
 use App\Exceptions\UserException;
 use App\Http\Requests\Auth\LoginRequest;
 use App\Models\User;
@@ -23,37 +22,27 @@ class LoginService
      */
     public function login(LoginRequest $request): JsonResponse
     {
-        if (!Auth::attempt(['email' => $request->get('email'), 'password' => $request->get('password')])) {
-            throw UserException::invalidLogin();
-        }
-
-        $user = Auth::user();
-
-        // In the case that the user is null
-        if ($user === null) {
-            throw UserException::userNotFound();
-        }
-
-        $token = $user->must_change_password
-            ? $this->issueTemporaryPasswordToken($user)
-            : $this->createPassportToken($user);
-
-        return response()->json(['token' => $token]);
-    }
-
-    private function issueTemporaryPasswordToken(User $authenticatedUser): string
-    {
-        return DB::transaction(function () use ($authenticatedUser): string {
-            $user = User::query()->lockForUpdate()->findOrFail($authenticatedUser->id);
-            if (!hash_equals($authenticatedUser->getAuthPassword(), $user->getAuthPassword())) {
+        return DB::transaction(function () use ($request): JsonResponse {
+            $credentials = $request->safe()->only(['email', 'password']);
+            // Serialize password verification, 2FA changes and token issuance for this account.
+            $account = User::query()->where('email', $credentials['email'])->lockForUpdate()->first();
+            if (!Auth::guard('web')->once($credentials) || $account === null) {
                 throw UserException::invalidLogin();
             }
 
-            return $this->createPassportToken($user);
+            if ($account->two_factor_confirmed_at !== null) {
+                $code = $request->validated('code');
+                if ($code === null) {
+                    return response()->json(['requires_two_factor' => true])->header('Cache-Control', 'no-store');
+                }
+                app(TwoFactorService::class)->verify($account, $code);
+            }
+
+            return response()->json(['token' => $this->createPassportToken($account)])->header('Cache-Control', 'no-store');
         });
     }
 
-    private function createPassportToken($user): string
+    private function createPassportToken(User $user): string
     {
         try {
             return $user->createToken(UserSessionService::tokenName(request()->userAgent()))->accessToken;

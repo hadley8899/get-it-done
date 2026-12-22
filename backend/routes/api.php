@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\UserSettingsController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\TwoFactorController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\BoardListController;
 use App\Http\Controllers\BoardTemplateController;
@@ -60,6 +61,11 @@ Route::middleware(['auth:api', EnsurePasswordChanged::class])->group(function ()
         Route::get('sessions', [UserSettingsController::class, 'sessions']);
         Route::post('sessions/revoke-others', [UserSettingsController::class, 'revokeOtherSessions']);
         Route::delete('sessions/{session}', [UserSettingsController::class, 'revokeSession']);
+        Route::get('two-factor', [TwoFactorController::class, 'status']);
+        Route::post('two-factor/setup', [TwoFactorController::class, 'begin']);
+        Route::post('two-factor/confirm', [TwoFactorController::class, 'confirm']);
+        Route::post('two-factor/disable', [TwoFactorController::class, 'disable']);
+        Route::post('two-factor/recovery-codes', [TwoFactorController::class, 'regenerate']);
     });
 
     Route::prefix('boards')->middleware(EnsureWorkspaceAccess::class)->scopeBindings()->group(function () {

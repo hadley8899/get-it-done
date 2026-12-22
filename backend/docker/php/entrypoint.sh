@@ -7,9 +7,8 @@ if [ ! -f .env ]; then
   cp .env.example .env
 fi
 
-if [ ! -f vendor/autoload.php ]; then
-  composer install --no-interaction --prefer-dist
-fi
+# Reconcile the mounted vendor directory with the lockfile after a checkout or pull.
+composer install --no-interaction --prefer-dist
 
 if ! grep -q "^APP_KEY=base64:" .env; then
   php artisan key:generate --force
@@ -40,8 +39,10 @@ if tinker_says_yes "echo \Laravel\Passport\Client::query()->where('personal_acce
   php artisan passport:client --personal --name="Get It Done Personal Access Client 2" --no-interaction
 fi
 
+# Artisan's .env reload mode filters inherited environment variables from the
+# HTTP server process. Keep the Compose-provided database and URL settings.
 exec php \
   -d upload_max_filesize=64M \
   -d post_max_size=64M \
   -d max_file_uploads=30 \
-  artisan serve --host=0.0.0.0 --port=8000
+  artisan serve --host=0.0.0.0 --port=8000 --no-reload

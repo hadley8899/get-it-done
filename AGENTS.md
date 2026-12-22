@@ -8,6 +8,8 @@
 
 ## Quick start (local development)
 
+See [setup.md](setup.md) for the full setup procedure, existing database preservation, and verification steps.
+
 ### Option 1: Docker Compose (Recommended)
 ```bash
 cp .env.example .env   # optional: change host ports if they clash with other projects

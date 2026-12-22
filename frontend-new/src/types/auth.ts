@@ -34,9 +34,7 @@ export type LoggedInUser = {
   permissions: string[]
 }
 
-export type LoginResponse = {
-  token: string
-}
+export type LoginResponse = { token: string } | { requires_two_factor: true }
 
 export type RegisterResponse = {
   success: boolean

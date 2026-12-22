@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { SettingsPanel } from '@/components/settings/SettingsPanel'
+import { TwoFactorSettings } from '@/components/settings/TwoFactorSettings'
 import { describeUserAgent } from '@/components/settings/describeUserAgent'
 import { formatRelative } from '@/components/tasks/formatRelative'
 import { notifySuccess } from '@/services/toastService'
@@ -204,10 +205,12 @@ function SessionsPanel() {
 }
 
 export function SecuritySettings() {
+  const [sessionsVersion, setSessionsVersion] = useState(0)
   return (
     <Stack spacing={2.5}>
       <PasswordPanel />
-      <SessionsPanel />
+      <TwoFactorSettings onSessionsChanged={() => setSessionsVersion((version) => version + 1)} />
+      <SessionsPanel key={sessionsVersion} />
     </Stack>
   )
 }

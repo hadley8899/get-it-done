@@ -1,88 +1,101 @@
-# Get It Done!
+# Get It Done
 
-## Introduction
-Our task management system is a powerful tool for teams to manage their tasks, stay organized, and collaborate more effectively. With our drag and drop board, you can easily move tasks between columns and update their status. Plus, our knowledgebases feature lets you store and access important information right in the app.
+Get It Done is a task and workspace management app for individuals and teams. Organise work on drag-and-drop boards, collaborate on tasks, and keep shared documentation in workspace knowledgebases.
 
-## Technologies Used
-- **Backend:** Laravel 13 on PHP 8.4, with `laravel/passport` for API auth and `spatie/laravel-permission` for permissions
-- **Frontend:** React + TypeScript (Vite), Material UI, React Router, react-hook-form, and `@dnd-kit` for drag and drop
-- **Local services:** Docker Compose with MySQL 8 and Mailhog
+## Features
+
+- Create and manage personal or shared workspaces, with member management and email invitations.
+- Create boards and custom lists, reorder tasks, and reuse board templates.
+- Assign tasks to workspace members, estimate work with story points, add descriptions, comments, and file or image attachments.
+- View assigned and recently updated tasks on the dashboard, with configurable completed-task visibility.
+- Organise notes and knowledgebases into nested categories with Markdown content.
+- Register and verify email addresses, reset passwords, manage active sessions, and optionally enable authenticator-app two-factor authentication.
+- Personalise appearance, density, timezone, and landing page preferences.
+
+## Technology
+
+| Layer | Stack |
+| --- | --- |
+| API | PHP 8.4, Laravel 13, Passport, Spatie Laravel Permission |
+| Frontend | React, TypeScript, Vite, Material UI, React Router, react-hook-form, dnd-kit |
+| Development services | Docker Compose, MySQL 8, MailHog |
+
+The React app is in `frontend-new/` and the Laravel API is in `backend/`.
 
 ## Getting started
 
-### 1. Start the backend services
+See the [local setup guide](setup.md) for prerequisites, port configuration, safe database setup, and troubleshooting. For a new checkout:
+
 ```bash
-cp .env.example .env   # optional: change host ports if they clash with other projects
-docker compose up -d
+cp .env.example .env
+docker compose up -d --build
 ```
-The backend container installs Composer dependencies, generates an app key, runs migrations and
-sets up Passport on first boot. The database starts empty; see "Development data" below to seed it.
 
-| Service | Default URL | Port variable in `.env` |
-|---|---|---|
-| API | http://localhost:8000 | `BACKEND_PORT` |
-| MySQL | localhost:3307 | `DB_FORWARD_PORT` |
-| Mailhog | http://localhost:8026 | `MAILHOG_PORT` |
-| Frontend | http://localhost:5173 | `FRONTEND_PORT` |
+The backend installs Composer dependencies, generates keys, and runs migrations on first startup. In a separate terminal:
 
-### 2. Start the frontend
 ```bash
 cd frontend-new
-npm install
+npm ci
 npm run dev
 ```
-The Vite dev server reads `FRONTEND_PORT` and `BACKEND_PORT` from the repo-root `.env`, so the
-frontend, its API URL and the backend's `FRONTEND_URL` stay in sync. Set `VITE_API_URL` in
-`frontend-new/.env` only if the API lives somewhere else.
 
-### Development data
-Load realistic test data into your **local** database (wipes it first):
+| Service | Default address |
+| --- | --- |
+| App | http://localhost:5173 |
+| API | http://localhost:8000 |
+| MySQL | 127.0.0.1:3307 |
+| MailHog | http://localhost:8026 |
+
+For an empty local database, load the development dataset from the repository root:
+
 ```bash
-docker compose exec backend php artisan migrate:fresh --seed
+docker compose exec backend php artisan db:seed
 ```
-Log in as `dev@get-it-done.test` / `password`. The seed covers owned, shared and invited
-workspaces, an isolated workspace Dev must not see, nested knowledgebase categories, board
-templates, comments, file attachments, a 160-task board and a soft-deleted board. Other users
-(`alex@`, `sam@`, `jordan@`, `casey@`, unverified `riley@`, all `@get-it-done.test`) share the
-same password. The seeder refuses to run on a database that already has users.
 
-### Backend tests
-Tests use a dedicated `backend_test` database, never your dev DB.
+Sign in with `dev@get-it-done.test` and password `password`. The seed includes multiple users and shared workspaces, board templates, tasks, comments, attachments, and knowledgebase articles. The seeder refuses to run when existing users are present. See [setup.md](setup.md) before resetting or switching databases.
+
+### Tests
+
 ```bash
 cp backend/.env.testing.example backend/.env.testing
 docker compose exec backend php artisan key:generate --env=testing
 docker compose exec backend php artisan test
+cd frontend-new
+npm run build
+npm run lint
 ```
-See `backend/README.md` for more test notes.
 
-Outgoing email is caught by Mailhog in local development.
+Backend tests use the dedicated `backend_test` database. Local outgoing email is captured by MailHog.
 
-## Features
-- [x] Create workspaces
-- [x] Create tasks
-- [x] Create notes
-- [ ] Create events
+## Account security
 
-## Bugs
-- [ ] The knowledgebase sharing is not working correctly, So users who have access to a workspace can't it
-- [ ] Task assignment seems to be broken
-- [ ] No verification on new users
+Two-factor authentication is optional and can be enabled from **Settings → Security**. Scan the QR code with a TOTP-compatible authenticator app, confirm the six-digit code, and save the single-use recovery codes. Subsequent sign-ins require the password plus a fresh authenticator code or a recovery code. Two-factor settings require the current password, and disabling 2FA or replacing recovery codes also requires a valid second factor. Existing accounts start with 2FA disabled.
 
-## Planned features
-- [ ] Create events
-- [ ] Create a calendar
-- [ ] Create notifications for users push/email/both
-- [ ] Create a way to invite users to a workspace
-- [ ] Create a way to verify new users
-- [ ] Add more to tasks, such as due dates, priority, etc
-- [ ] Add a way to add files and images to tasks
-- [ ] Add a way to add files and images to knowledgebases
-- [ ] Add 2fa
+## Roadmap
+
+- [x] Create workspaces, tasks, and notes
+- [x] Invite users to a workspace
+- [x] Verify new users' email addresses
+- [x] Add support for files and images on tasks
+- [x] Add optional authenticator-app two-factor authentication
+- [x] Add task estimates (story points)
+- [ ] Add task due dates and priority
+- [ ] Add files and images to knowledgebases
+- [ ] Create events and a calendar
+- [ ] Add user notifications via push, email, or both
+
+### Previously reported bugs
+
+- [x] Workspace knowledgebase sharing and access isolation
+- [x] Task assignment and reassignment
+- [x] Missing email verification for new users (verification emails and signed links are implemented, and verification is required to accept workspace invitations)
 
 ## Contributing
-If you would like to contribute to this project please feel free to do so, I will try to review any pull requests as soon as possible
+
+Contributions and issue reports are welcome. Please review [AGENTS.md](AGENTS.md) for project conventions and include relevant tests when submitting a pull request.
 
 ## Acknowledgments
+
 - [Laravel](https://laravel.com/)
 - [React](https://react.dev/)
 - [Material UI](https://mui.com/)

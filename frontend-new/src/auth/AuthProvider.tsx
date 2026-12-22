@@ -55,13 +55,15 @@ export function AuthProvider({ children }: PropsWithChildren) {
     return currentUser
   }, [setThemePreference])
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, code?: string) => {
     sessionStorage.removeItem(AUTH_EXPIRED_FLAG_KEY)
-    const response = await loginRequest(email, password)
+    const response = await loginRequest(email, password, code)
+    if ('requires_two_factor' in response) return 'two-factor-required' as const
     setStoredToken(response.token)
     setToken(response.token)
     await refreshUser()
     notifySuccess('Logged in successfully.')
+    return 'authenticated' as const
   }, [refreshUser])
 
   const register = useCallback(async (name: string, email: string, password: string, confirmPassword: string) => {

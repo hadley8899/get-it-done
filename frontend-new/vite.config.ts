@@ -5,8 +5,8 @@ import path from 'node:path'
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   // Host ports are shared with docker-compose via the repo-root .env.
-  const rootEnv = loadEnv(mode, path.resolve(__dirname, '..'), '')
-  const frontendEnv = loadEnv(mode, __dirname, 'VITE_')
+  const rootEnv = loadEnv(mode, path.resolve(import.meta.dirname, '..'), '')
+  const frontendEnv = loadEnv(mode, import.meta.dirname, 'VITE_')
 
   if (!frontendEnv.VITE_API_URL && rootEnv.BACKEND_PORT) {
     process.env.VITE_API_URL = `http://localhost:${rootEnv.BACKEND_PORT}`
@@ -16,7 +16,7 @@ export default defineConfig(({ mode }) => {
     plugins: [react()],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, './src'),
+        '@': path.resolve(import.meta.dirname, './src'),
       },
     },
     server: {
