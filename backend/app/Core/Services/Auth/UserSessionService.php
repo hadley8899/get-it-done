@@ -3,8 +3,11 @@
 namespace App\Core\Services\Auth;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
+use Laravel\Passport\Passport;
 use Laravel\Passport\Token;
 
 /**
@@ -50,7 +53,7 @@ class UserSessionService
 
     public function revoke(User $user, string $tokenId): bool
     {
-        return $this->activeTokens($user)->whereKey($tokenId)->update(['revoked' => true]) > 0;
+        return $this->revokeTokens($this->activeTokens($user)->whereKey($tokenId)) > 0;
     }
 
     /**
@@ -60,18 +63,47 @@ class UserSessionService
     {
         $currentId = $this->currentTokenId($user);
 
-        return $this->activeTokens($user)
-            ->when($currentId !== null, fn ($query) => $query->whereKeyNot($currentId))
-            ->update(['revoked' => true]);
+        return $this->revokeTokens($this->activeTokens($user)
+            ->when($currentId !== null, fn ($query) => $query->whereKeyNot($currentId)));
     }
 
     /**
-     * @return \Illuminate\Database\Eloquent\Relations\HasMany<Token, User>
+     * Ends every session and connected assistant, for when the password is replaced.
+     */
+    public function revokeAll(User $user): int
+    {
+        return $this->revokeTokens($user->tokens());
+    }
+
+    /**
+     * Revoking a connected assistant must also revoke its refresh token, or it just asks for a new one.
+     *
+     * @param  Builder<Token>|HasMany<Token, User>  $tokens
+     */
+    private function revokeTokens($tokens): int
+    {
+        $ids = $tokens->pluck('id');
+
+        Passport::refreshToken()->newQuery()->whereIn('access_token_id', $ids)->update(['revoked' => true]);
+
+        return Passport::token()->newQuery()->whereIn('id', $ids)->update(['revoked' => true]);
+    }
+
+    /**
+     * Sessions that can still be used: an unexpired token, or an expired one that can be refreshed.
+     *
+     * @return HasMany<Token, User>
      */
     private function activeTokens(User $user)
     {
         return $user->tokens()
             ->where('revoked', false)
-            ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+            ->where(fn ($query) => $query
+                ->whereNull('expires_at')
+                ->orWhere('expires_at', '>', now())
+                ->orWhereIn('id', Passport::refreshToken()->newQuery()
+                    ->select('access_token_id')
+                    ->where('revoked', false)
+                    ->where('expires_at', '>', now())));
     }
 }

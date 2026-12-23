@@ -37,6 +37,8 @@ class RouteServiceProvider extends ServiceProvider
             }
 
             $apiRoutes->group(base_path('routes/api.php'));
+
+            Route::middleware('web')->group(base_path('routes/oauth.php'));
         });
     }
 

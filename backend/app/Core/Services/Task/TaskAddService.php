@@ -6,7 +6,6 @@ use App\Core\Services\Auth\AuthHelper;
 use App\Core\Services\Workspace\WorkspacePermissionService;
 use App\Exceptions\UserException;
 use App\Exceptions\WorkspaceException;
-use App\Http\Requests\Tasks\StoreTaskRequest;
 use App\Models\Board;
 use App\Models\BoardList;
 use App\Models\Task;
@@ -17,7 +16,7 @@ use Throwable;
 class TaskAddService
 {
     /**
-     * @param StoreTaskRequest $request
+     * @param array $validated Fields accepted by StoreTaskRequest
      * @param Workspace $workspace
      * @param BoardList $boardList
      * @return Task
@@ -25,10 +24,8 @@ class TaskAddService
      * @throws WorkspaceException
      * @throws Throwable
      */
-    public function addNewTask(StoreTaskRequest $request, Workspace $workspace, BoardList $boardList): Task
+    public function addNewTask(array $validated, Workspace $workspace, BoardList $boardList): Task
     {
-        $validated = $request->validated();
-
         if (strtolower($validated['assigned_to']) === 'current user') {
             $validated['assigned_to'] = AuthHelper::getLoggedInUserId();
         } elseif (strtolower($validated['assigned_to']) === '') {

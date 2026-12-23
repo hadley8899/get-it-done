@@ -170,7 +170,7 @@ class AuthController extends Controller
                     $account->setRememberToken(Str::random(60));
                     $account->saveOrFail();
                     if ($forcedChange) {
-                        $account->tokens()->update(['revoked' => true]);
+                        app(\App\Core\Services\Auth\UserSessionService::class)->revokeAll($account);
                     }
 
                     return !$forcedChange;

@@ -43,7 +43,7 @@ class TaskController extends Controller
      */
     public function store(StoreTaskRequest $request, Workspace $workspace, Board $board, BoardList $boardList): JsonResponse
     {
-        $task = (new TaskAddService())->addNewTask($request, $workspace, $boardList);
+        $task = (new TaskAddService())->addNewTask($request->validated(), $workspace, $boardList);
         return response()->json(new TaskResource($task), 201);
     }
 
@@ -70,7 +70,7 @@ class TaskController extends Controller
      */
     public function update(UpdateTaskRequest $request, Task $task): JsonResponse
     {
-        (new TaskUpdateService())->updateTask($request, $task->boardList->board->workspace, $task);
+        (new TaskUpdateService())->updateTask($request->validated(), $task->boardList->board->workspace, $task);
 
         return response()->json(new TaskResource($task));
     }

@@ -4,7 +4,6 @@ namespace App\Core\Services\Task;
 
 use App\Core\Services\Auth\AuthHelper;
 use App\Core\Services\Workspace\WorkspacePermissionService;
-use App\Http\Requests\Tasks\UpdateTaskRequest;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -13,16 +12,14 @@ use Illuminate\Validation\ValidationException;
 class TaskUpdateService
 {
     /**
-     * @param UpdateTaskRequest $request
+     * @param array $validated Fields accepted by UpdateTaskRequest
      * @param Workspace $workspace
      * @param Task $task
      * @return Task
      * @throws ValidationException
      */
-    public function updateTask(UpdateTaskRequest $request, Workspace $workspace, Task $task): Task
+    public function updateTask(array $validated, Workspace $workspace, Task $task): Task
     {
-        $validated = $request->validated();
-
         $boardListUuId = $validated['board_list'];
 
         $boardList = $task->boardList->board->boardLists()->where('uuid', $boardListUuId)->firstOrFail();

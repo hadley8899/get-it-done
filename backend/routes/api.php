@@ -18,6 +18,7 @@ use App\Http\Controllers\WorkspaceMembersController;
 use App\Http\Middleware\EnsureResourceOwner;
 use App\Http\Middleware\EnsurePasswordChanged;
 use App\Http\Middleware\EnsureWorkspaceAccess;
+use App\Http\Middleware\RejectConnectorTokens;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,7 +32,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::post('login', [AuthController::class, 'login'])->name('login');
+Route::post('login', [AuthController::class, 'login'])->name('api.login');
 Route::post('register', [AuthController::class, 'register'])->name('register');
 Route::get('email/verify/{id}/{hash}', [AuthController::class, 'verifyEmail'])
     ->middleware(['signed', 'throttle:6,1'])
@@ -46,7 +47,7 @@ Route::prefix('user')->group(function () {
 // Details for workspace invite, Needs to be public
 Route::get('workspace-members/details/{workspaceInvite:uuid}', [WorkspaceMembersController::class, 'details'])->name('workspace-members.details');
 
-Route::middleware('auth:api')->group(function () {
+Route::middleware(['auth:api', RejectConnectorTokens::class])->group(function () {
     Route::prefix('user')->group(function () {
         Route::get('details', [AuthController::class, 'userDetails']);
         Route::post('change-password', [AuthController::class, 'changePassword']);
@@ -54,7 +55,7 @@ Route::middleware('auth:api')->group(function () {
     });
 });
 
-Route::middleware(['auth:api', EnsurePasswordChanged::class])->group(function () {
+Route::middleware(['auth:api', RejectConnectorTokens::class, EnsurePasswordChanged::class])->group(function () {
     Route::prefix('user')->group(function () {
         Route::post('update', [AuthController::class, 'update']);
         Route::post('preferences', [UserSettingsController::class, 'updatePreferences']);

@@ -34,7 +34,7 @@ class UserChangePasswordService
             ])->saveOrFail();
 
             if ($forcedChange) {
-                $user->tokens()->update(['revoked' => true]);
+                app(UserSessionService::class)->revokeAll($user);
 
                 return null;
             }

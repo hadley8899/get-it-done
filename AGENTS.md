@@ -104,6 +104,14 @@ Key patterns:
 - Token stored in localStorage as `loggedInUser`
 - User data stored in localStorage as `userData`
 
+### MCP connector (AI assistants)
+- `POST /mcp` serves Claude, ChatGPT and other MCP clients. Server and tools are in `backend/app/Mcp/`, routes in `backend/routes/ai.php`.
+- Sign-in is Passport OAuth: browser pages in `backend/routes/oauth.php`, approval view in `resources/views/mcp/`.
+- Every tool must check workspace access through `GetItDoneTool`. Add new tools to `GetItDoneServer`, with annotations and tests.
+- Connector sign-in must keep the same rules as `LoginService` (two-factor, temporary passwords).
+- Connector tokens are refused by the REST API (`RejectConnectorTokens`); only the offered tools are reachable.
+- Allowed OAuth redirect addresses are listed in `backend/config/mcp.php`.
+
 ## Integration expectations
 - Frontend expects backend API base URL from environment config:
   - `VITE_API_URL` (Vite environment variable; defaults to `http://localhost:$BACKEND_PORT`, else `:8000`)

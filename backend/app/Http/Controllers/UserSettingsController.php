@@ -53,7 +53,8 @@ class UserSettingsController extends Controller
 
         $data = $this->sessions->activeSessions($user)->map(fn ($token): array => [
             'id' => (string) $token->id,
-            'name' => $token->name,
+            // Assistant connections have no token name, so show the client's.
+            'name' => $token->name ?: trim(($token->client?->name ?? 'Assistant') . ' (connected assistant)'),
             'created_at' => $token->created_at?->toIso8601String(),
             'expires_at' => $token->expires_at?->toIso8601String(),
             'is_current' => (string) $token->id === $currentId,

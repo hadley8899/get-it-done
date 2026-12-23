@@ -2,7 +2,9 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Laravel\Passport\Exceptions\AuthenticationException as OAuthAuthenticationException;
 use Throwable;
 
 class Handler extends ExceptionHandler
@@ -47,5 +49,23 @@ class Handler extends ExceptionHandler
         $this->reportable(function (Throwable $e) {
             //
         });
+    }
+
+    /**
+     * The assistant connector needs two different answers from the rest of the app.
+     */
+    protected function unauthenticated($request, AuthenticationException $exception)
+    {
+        // MCP clients start the sign-in from a 401, whatever Accept header they send.
+        if ($request->is('mcp')) {
+            return response()->json(['message' => $exception->getMessage()], 401);
+        }
+
+        // Someone on the OAuth approval page who is not signed in yet.
+        if ($exception instanceof OAuthAuthenticationException) {
+            return redirect()->guest(route('login'));
+        }
+
+        return parent::unauthenticated($request, $exception);
     }
 }
