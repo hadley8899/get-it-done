@@ -172,6 +172,25 @@ class McpConnectorTest extends ApiTestCase
         $this->assertTrue((bool) $refresh->fresh()->revoked);
     }
 
+    public function test_my_work_is_paged_and_can_be_limited_to_a_workspace(): void
+    {
+        [$user, , $todo] = $this->boardFor(User::factory()->create());
+        [, $other, $otherTodo] = $this->boardFor($user);
+        foreach (range(1, 31) as $number) {
+            Task::query()->create(['board_list_id' => $todo->id, 'user_id' => $user->id, 'assigned_to' => $user->id, 'name' => "Task {$number}.", 'position' => $number]);
+        }
+        Task::query()->create(['board_list_id' => $otherTodo->id, 'user_id' => $user->id, 'assigned_to' => $user->id, 'name' => 'Elsewhere', 'position' => 1]);
+        $server = GetItDoneServer::actingAs($user, 'api');
+
+        $server->tool(Tools\MyWork::class)->assertOk()->assertSee(['"total":32', '"has_more":true'])->assertDontSee('"Task 1."');
+        $server->tool(Tools\MyWork::class, ['page' => 2])->assertSee(['"Task 1."', '"has_more":false']);
+        $server->tool(Tools\MyWork::class, ['workspace' => $other->workspace->uuid])->assertSee(['"total":1', 'Elsewhere']);
+
+        GetItDoneServer::actingAs(User::factory()->create(), 'api')
+            ->tool(Tools\MyWork::class, ['workspace' => $other->workspace->uuid])
+            ->assertSee('was not found')->assertDontSee('Elsewhere');
+    }
+
     /**
      * @return array{User, Board, BoardList, BoardList}
      */

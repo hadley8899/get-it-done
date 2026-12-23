@@ -6,6 +6,8 @@ use App\Core\Support\UserPreferences;
 use App\Core\Services\Workspace\WorkspaceListService;
 use App\Models\Task;
 use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -37,6 +39,25 @@ class MyWorkService
             ->latest('updated_at')
             ->limit(self::ASSIGNED_LIMIT)
             ->get();
+    }
+
+    /**
+     * The same tasks a page at a time, optionally for one workspace.
+     *
+     * @return LengthAwarePaginator<int, Task>
+     */
+    public function assignedPage(User $user, ?Workspace $workspace, int $page, int $perPage): LengthAwarePaginator
+    {
+        return $this->assignedQuery($user)
+            ->whereDoesntHave('boardList', fn (Builder $lists) => $this->whereDoneList($lists, $user))
+            ->when($workspace, fn (Builder $tasks) => $tasks->whereHas(
+                'boardList.board',
+                fn (Builder $boards) => $boards->where('workspace_id', $workspace->id),
+            ))
+            ->latest('updated_at')
+            // Many tasks share a timestamp; without a tie-break they could repeat across pages.
+            ->latest('id')
+            ->paginate($perPage, page: $page);
     }
 
     /**
