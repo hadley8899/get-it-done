@@ -2,8 +2,6 @@
 
 namespace App\Core\Services\Task;
 
-use App\Core\Support\UserPreferences;
-use App\Core\Services\Workspace\WorkspaceListService;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -23,10 +21,6 @@ class MyWorkService
     private const DONE_LIMIT = 20;
 
     /**
-     * List names that mean the work is finished; matched as whole words, case-insensitively.
-     */
-
-    /**
      * Unfinished tasks assigned to the user, limited to workspaces they can still access,
      * most recently updated first.
      *
@@ -35,7 +29,7 @@ class MyWorkService
     public function assignedTo(User $user): Collection
     {
         return $this->assignedQuery($user)
-            ->whereDoesntHave('boardList', fn (Builder $lists) => $this->whereDoneList($lists, $user))
+            ->notDone($user)
             ->latest('updated_at')
             ->limit(self::ASSIGNED_LIMIT)
             ->get();
@@ -46,14 +40,16 @@ class MyWorkService
      *
      * @return LengthAwarePaginator<int, Task>
      */
-    public function assignedPage(User $user, ?Workspace $workspace, int $page, int $perPage): LengthAwarePaginator
+    public function assignedPage(User $user, ?Workspace $workspace, int $page, int $perPage, bool $byDueDate = false, bool $overdueOnly = false): LengthAwarePaginator
     {
         return $this->assignedQuery($user)
-            ->whereDoesntHave('boardList', fn (Builder $lists) => $this->whereDoneList($lists, $user))
+            ->notDone($user)
             ->when($workspace, fn (Builder $tasks) => $tasks->whereHas(
                 'boardList.board',
                 fn (Builder $boards) => $boards->where('workspace_id', $workspace->id),
             ))
+            ->when($overdueOnly, fn (Builder $tasks) => $tasks->where('due_date', '<', today($user->timezone ?: config('app.timezone'))->toDateString()))
+            ->when($byDueDate, fn (Builder $tasks) => $tasks->orderByRaw('due_date IS NULL')->orderBy('due_date'))
             ->latest('updated_at')
             // Many tasks share a timestamp; without a tie-break they could repeat across pages.
             ->latest('id')
@@ -68,7 +64,7 @@ class MyWorkService
     public function recentlyDone(User $user): Collection
     {
         return $this->assignedQuery($user)
-            ->whereHas('boardList', fn (Builder $lists) => $this->whereDoneList($lists, $user))
+            ->done($user)
             ->latest('updated_at')
             ->limit(self::DONE_LIMIT)
             ->get();
@@ -77,7 +73,7 @@ class MyWorkService
     public function doneCount(User $user): int
     {
         return $this->assignedQuery($user)
-            ->whereHas('boardList', fn (Builder $lists) => $this->whereDoneList($lists, $user))
+            ->done($user)
             ->count();
     }
 
@@ -103,26 +99,10 @@ class MyWorkService
     }
 
     /**
-     * Restricts a board list query to lists whose name contains one of the user's "finished" words.
-     *
-     * @param  Builder<\App\Models\BoardList>  $lists
-     * @return Builder<\App\Models\BoardList>
-     */
-    private function whereDoneList(Builder $lists, User $user): Builder
-    {
-        return $lists->whereRaw('LOWER(board_lists.name) REGEXP ?', [UserPreferences::doneListPattern($user)]);
-    }
-
-    /**
      * @return Builder<Task>
      */
     private function accessibleTasks(User $user): Builder
     {
-        $workspaceIds = WorkspaceListService::workspacesForUser($user->id)->pluck('id');
-
-        return Task::query()
-            ->whereHas('boardList.board', fn (Builder $boards) => $boards->whereIn('workspace_id', $workspaceIds))
-            ->with(['boardList.board.workspace', 'assignedTo'])
-            ->withCount(['comments', 'attachments']);
+        return Task::query()->accessibleTo($user)->active()->forListing($user);
     }
 }

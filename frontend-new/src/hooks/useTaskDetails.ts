@@ -11,9 +11,18 @@ import {
   uploadTaskAttachment,
 } from '@/services/boardService'
 import { notifyError, notifySuccess } from '@/services/toastService'
+import {
+  addChecklistItem,
+  addTaskLink,
+  removeChecklistItem,
+  removeTaskLink,
+  setTaskArchived,
+  setTaskLabels,
+  updateChecklistItem,
+} from '@/services/taskService'
 import { fetchWorkspaceMembers } from '@/services/workspaceService'
 import type { BoardList } from '@/types/board'
-import type { TaskDetails, TaskPriority } from '@/types/task'
+import type { ChecklistItem, Label, TaskDetails, TaskLink, TaskLinkType, TaskPriority, TaskRecurrence } from '@/types/task'
 import type { WorkspaceMember } from '@/types/workspace'
 
 export type TaskFieldPatch = Partial<{
@@ -23,6 +32,8 @@ export type TaskFieldPatch = Partial<{
   priority: TaskPriority
   assigned_to: string | null
   board_list: string
+  due_date: string | null
+  recurrence: TaskRecurrence | null
 }>
 
 /**
@@ -91,6 +102,8 @@ export function useTaskDetails(reference: string, onChanged?: () => void) {
       ...('description' in patch ? { description: patch.description ?? '' } : {}),
       ...('points' in patch ? { points: patch.points ?? null } : {}),
       ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
+      ...('due_date' in patch ? { due_date: patch.due_date ?? null } : {}),
+      ...('recurrence' in patch ? { recurrence: patch.recurrence ?? null } : {}),
       assigned_to: assignee,
       board_list: nextList?.uuid ?? task.board_list,
       list_name: nextList?.name ?? task.list_name,
@@ -106,14 +119,18 @@ export function useTaskDetails(reference: string, onChanged?: () => void) {
         ...(patch.priority !== undefined ? { priority: patch.priority } : {}),
         assigned_to: optimistic.assigned_to?.uuid ?? '',
         board_list: optimistic.board_list,
+        ...('due_date' in patch ? { due_date: patch.due_date ?? null } : {}),
+        ...('recurrence' in patch ? { recurrence: patch.recurrence ?? null } : {}),
       })
+      // Picks up what the server changed as a result, such as a repeat moving to the next task.
+      await reload(task.uuid).catch(() => undefined)
       onChangedRef.current?.()
     } catch {
       setTask(previous)
     } finally {
       setSavingField(null)
     }
-  }, [lists, members, task])
+  }, [lists, members, reload, task])
 
   const refreshAfter = useCallback(async (action: () => Promise<unknown>, success?: string) => {
     if (!task) return
@@ -146,6 +163,26 @@ export function useTaskDetails(reference: string, onChanged?: () => void) {
     }
   }, [reload, task])
 
+  const setLabels = useCallback(
+    (labels: Label[]) => refreshAfter(() => setTaskLabels(task!.uuid, labels.map((label) => label.uuid))),
+    [refreshAfter, task],
+  )
+  const addItem = useCallback((text: string) => refreshAfter(() => addChecklistItem(task!.uuid, text)), [refreshAfter, task])
+  const toggleItem = useCallback(
+    (item: ChecklistItem) => refreshAfter(() => updateChecklistItem(task!.uuid, item.uuid, { is_done: !item.is_done })),
+    [refreshAfter, task],
+  )
+  const removeItem = useCallback((item: ChecklistItem) => refreshAfter(() => removeChecklistItem(task!.uuid, item.uuid)), [refreshAfter, task])
+  const addLink = useCallback(
+    (reference: string, type: TaskLinkType) => refreshAfter(() => addTaskLink(task!.uuid, reference, type)),
+    [refreshAfter, task],
+  )
+  const removeLink = useCallback((link: TaskLink) => refreshAfter(() => removeTaskLink(task!.uuid, link.uuid)), [refreshAfter, task])
+  const setArchived = useCallback(
+    (archived: boolean) => refreshAfter(() => setTaskArchived(task!.uuid, archived), archived ? 'Task archived.' : 'Task restored.'),
+    [refreshAfter, task],
+  )
+
   const remove = useCallback(async () => {
     if (!task) return
     await deleteTask(task.uuid)
@@ -167,6 +204,13 @@ export function useTaskDetails(reference: string, onChanged?: () => void) {
     uploadAttachments,
     removeAttachment,
     remove,
+    setLabels,
+    addItem,
+    toggleItem,
+    removeItem,
+    addLink,
+    removeLink,
+    setArchived,
   }
 }
 

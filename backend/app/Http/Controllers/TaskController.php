@@ -55,7 +55,7 @@ class TaskController extends Controller
      */
     public function show(Task $task): JsonResponse
     {
-        $task->load(['comments.user', 'attachments']);
+        $task->load(['comments.user', 'attachments', 'labels', 'checklistItems']);
 
         return response()->json(new TaskWithCommentsResource($task));
     }
@@ -87,7 +87,6 @@ class TaskController extends Controller
     public function destroy(Task $task): JsonResponse
     {
         (new TaskDeleteService())->deleteTask($task);
-        $task->delete();
 
         return response()->json(null, 204);
     }

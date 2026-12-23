@@ -2,8 +2,8 @@ import { api } from '@/api/api'
 import type { Board, BoardList, BoardTask, BoardTemplate, BoardTemplateItem } from '@/types/board'
 import type { TaskDetails, TaskPriority } from '@/types/task'
 
-export const fetchBoards = async (workspaceUuid: string) => {
-  const { data } = await api.get<{ data: Board[] }>(`boards/${workspaceUuid}`)
+export const fetchBoards = async (workspaceUuid: string, archived = false) => {
+  const { data } = await api.get<{ data: Board[] }>(`boards/${workspaceUuid}`, { params: archived ? { archived: 1 } : undefined })
   return data.data
 }
 
@@ -208,6 +208,7 @@ export const createTask = async (
     points: number | null
     priority: TaskPriority
     assigned_to: string
+    due_date?: string | null
   },
 ) => {
   const { data } = await api.post(`boards/${workspaceUuid}/${boardUuid}/${boardListUuid}/tasks`, payload)
@@ -228,6 +229,8 @@ export const updateTask = async (
     priority?: TaskPriority
     assigned_to: string
     board_list: string
+    due_date?: string | null
+    recurrence?: string | null
   },
 ) => {
   const { data } = await api.put(`tasks/${taskUuid}`, payload)

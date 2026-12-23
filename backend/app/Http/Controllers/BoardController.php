@@ -16,6 +16,7 @@ use App\Http\Resources\Board\BoardResource;
 use App\Models\Board;
 use App\Models\Workspace;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 use Throwable;
@@ -28,9 +29,17 @@ class BoardController extends Controller
      * @param Workspace $workspace
      * @return JsonResponse
      */
-    public function index(Workspace $workspace): JsonResponse
+    public function index(Request $request, Workspace $workspace): JsonResponse
     {
-        $boards = $workspace->boards()->withCount('tasks')->orderBy('name')->get();
+        $boards = $workspace->boards()
+            ->when(
+                $request->boolean('archived'),
+                fn ($query) => $query->whereNotNull('archived_at'),
+                fn ($query) => $query->whereNull('archived_at'),
+            )
+            ->withCount(['tasks' => fn ($tasks) => $tasks->whereNull('tasks.archived_at')])
+            ->orderBy('name')
+            ->get();
 
         return response()->json(new BoardCollection(BoardResource::collection($boards)));
     }

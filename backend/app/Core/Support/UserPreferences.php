@@ -30,7 +30,7 @@ class UserPreferences
     public const DEFAULT_HIDE_DONE_AFTER_DAYS = 14;
 
     /**
-     * @return array{theme: string, density: string, landing_page: string, done_words: list<string>, hide_done_after_days: int}
+     * @return array{theme: string, density: string, landing_page: string, done_words: list<string>, hide_done_after_days: int, email_notifications: bool}
      */
     public static function defaults(): array
     {
@@ -40,11 +40,12 @@ class UserPreferences
             'landing_page' => 'dashboard',
             'done_words' => self::DEFAULT_DONE_WORDS,
             'hide_done_after_days' => self::DEFAULT_HIDE_DONE_AFTER_DAYS,
+            'email_notifications' => true,
         ];
     }
 
     /**
-     * @return array{theme: string, density: string, landing_page: string, done_words: list<string>, hide_done_after_days: int}
+     * @return array{theme: string, density: string, landing_page: string, done_words: list<string>, hide_done_after_days: int, email_notifications: bool}
      */
     public static function forUser(User $user): array
     {

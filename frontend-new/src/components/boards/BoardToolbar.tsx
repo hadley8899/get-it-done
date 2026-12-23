@@ -1,9 +1,10 @@
-import { Box, Breadcrumbs, Button, IconButton, InputAdornment, Link, Stack, TextField, Tooltip, Typography } from '@mui/material'
-import { SearchRounded, SettingsOutlined } from '@mui/icons-material'
+import { Box, Breadcrumbs, Button, Chip, IconButton, InputAdornment, Link, MenuItem, Select, Stack, TextField, Tooltip, Typography } from '@mui/material'
+import { ArchiveOutlined, SearchRounded, SettingsOutlined } from '@mui/icons-material'
 import { Link as RouterLink } from 'react-router-dom'
 import { UserAvatar } from '@/components/UserAvatar'
+import { LabelChips } from '@/components/tasks/TaskBadges'
 import { TaskPriorityFilter } from '@/components/tasks/TaskPriorityFilter'
-import type { TaskPriority } from '@/types/task'
+import type { Label, TaskPriority } from '@/types/task'
 import type { WorkspaceMember } from '@/types/workspace'
 
 export const UNASSIGNED_FILTER = 'unassigned'
@@ -46,7 +47,19 @@ export function BoardToolbar({
   onClearFilters,
   onOpenSettings,
   onBackground,
+  labels,
+  labelFilter,
+  onLabelFilterChange,
+  overdueOnly,
+  onToggleOverdue,
+  onOpenArchived,
 }: {
+  labels: Label[]
+  labelFilter: string
+  onLabelFilterChange: (uuid: string) => void
+  overdueOnly: boolean
+  onToggleOverdue: () => void
+  onOpenArchived: () => void
   boardName: string
   workspaceName?: string
   search: string
@@ -60,7 +73,7 @@ export function BoardToolbar({
   onOpenSettings: () => void
   onBackground: boolean
 }) {
-  const hasFilters = search.trim() !== '' || assigneeFilter.length > 0 || priorityFilter !== ''
+  const hasFilters = search.trim() !== '' || assigneeFilter.length > 0 || priorityFilter !== '' || labelFilter !== '' || overdueOnly
 
   return (
     <Stack
@@ -86,6 +99,11 @@ export function BoardToolbar({
             {boardName}
           </Typography>
         </Stack>
+        <Tooltip title="Archived tasks" arrow>
+          <IconButton onClick={onOpenArchived} aria-label="Archived tasks">
+            <ArchiveOutlined />
+          </IconButton>
+        </Tooltip>
         <Tooltip title="Board settings" arrow>
           <IconButton onClick={onOpenSettings} aria-label="Board settings">
             <SettingsOutlined />
@@ -130,6 +148,15 @@ export function BoardToolbar({
           </FilterAvatar>
         </Stack>
         <TaskPriorityFilter value={priorityFilter} onChange={onPriorityFilterChange} />
+        {labels.length ? (
+          <Select size="small" displayEmpty value={labelFilter} onChange={(event) => onLabelFilterChange(event.target.value)} inputProps={{ 'aria-label': 'Filter by label' }} sx={{ minWidth: 130 }}>
+            <MenuItem value="">All labels</MenuItem>
+            {labels.map((label) => (
+              <MenuItem key={label.uuid} value={label.uuid}><LabelChips labels={[label]} /></MenuItem>
+            ))}
+          </Select>
+        ) : null}
+        <Chip label="Overdue" variant={overdueOnly ? 'filled' : 'outlined'} color={overdueOnly ? 'error' : 'default'} onClick={onToggleOverdue} aria-pressed={overdueOnly} />
         {hasFilters ? (
           <Button size="small" onClick={onClearFilters} sx={{ minHeight: 32 }}>
             Clear filters

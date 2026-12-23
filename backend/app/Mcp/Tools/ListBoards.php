@@ -19,7 +19,7 @@ class ListBoards extends GetItDoneTool
         $data = $request->validate(['workspace' => ['required', 'uuid']]);
         $workspace = $this->workspace($request, $data['workspace']);
 
-        return Response::json($workspace->boards()->withCount('tasks')->orderBy('name')->get()->map(fn ($board) => [
+        return Response::json($workspace->boards()->whereNull('archived_at')->withCount(['tasks' => fn ($tasks) => $tasks->whereNull('tasks.archived_at')])->orderBy('name')->get()->map(fn ($board) => [
             'uuid' => $board->uuid,
             'name' => $board->name,
             'description' => $board->description,

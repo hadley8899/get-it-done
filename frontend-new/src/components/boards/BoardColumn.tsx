@@ -103,7 +103,9 @@ export function BoardColumn({
   onMoveList,
   onDeleteList,
   onViewCompleted,
+  onArchiveTasks,
 }: {
+  onArchiveTasks: (list: BoardList) => void
   list: BoardList
   visibleTasks: BoardTask[]
   translucent: boolean
@@ -145,6 +147,7 @@ export function BoardColumn({
         onRename={(name) => onRenameList(list.uuid, name)}
         onMove={(direction) => onMoveList(list.uuid, direction)}
         onDelete={() => onDeleteList(list)}
+        onArchiveTasks={() => onArchiveTasks(list)}
       />
 
       <SortableContext id={list.uuid} items={visibleTasks.map((task) => task.uuid)} strategy={verticalListSortingStrategy}>
@@ -154,7 +157,7 @@ export function BoardColumn({
           sx={{ px: 1, pb: 1, minHeight: 48, overflowY: 'auto', flex: '1 1 auto' }}
         >
           {visibleTasks.map((task) => (
-            <BoardTaskCard key={task.uuid} task={task} onOpen={() => onOpenTask(task)} />
+            <BoardTaskCard key={task.uuid} task={task} done={list.is_done} onOpen={() => onOpenTask(task)} />
           ))}
         </Stack>
       </SortableContext>

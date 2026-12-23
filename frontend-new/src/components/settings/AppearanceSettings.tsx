@@ -1,4 +1,4 @@
-import { Stack, ToggleButton, ToggleButtonGroup } from '@mui/material'
+import { Stack, Switch, ToggleButton, ToggleButtonGroup } from '@mui/material'
 import { DarkModeOutlined, LightModeOutlined, SettingsBrightnessOutlined } from '@mui/icons-material'
 import { SettingRow, SettingsPanel } from '@/components/settings/SettingsPanel'
 import { usePreferences } from '@/hooks/usePreferences'
@@ -46,6 +46,15 @@ export function AppearanceSettings() {
             <ToggleButton value="comfortable">Comfortable</ToggleButton>
             <ToggleButton value="compact">Compact</ToggleButton>
           </ToggleButtonGroup>
+        </SettingRow>
+      </SettingsPanel>
+      <SettingsPanel title="Notifications" description="You are told when someone else assigns you a task or comments on one of yours.">
+        <SettingRow label="Email me too" description="In-app notifications stay on either way.">
+          <Switch
+            checked={preferences.email_notifications}
+            onChange={(event) => update({ email_notifications: event.target.checked })}
+            slotProps={{ input: { 'aria-label': 'Email notifications' } }}
+          />
         </SettingRow>
       </SettingsPanel>
       <SettingsPanel title="Start page" description="Where you land after signing in or opening the app.">

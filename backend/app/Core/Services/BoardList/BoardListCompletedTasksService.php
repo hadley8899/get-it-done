@@ -35,6 +35,7 @@ class BoardListCompletedTasksService
 
         return Task::query()
             ->where('board_list_id', $boardList->id)
+            ->whereNull('archived_at')
             ->when($priority !== null, fn ($query) => $query->where('priority', $priority))
             ->when($search !== '', function ($query) use ($search) {
                 $query->where(function ($matches) use ($search) {
@@ -45,8 +46,7 @@ class BoardListCompletedTasksService
                     }
                 });
             })
-            ->with(['boardList.board.workspace', 'user', 'assignedTo'])
-            ->withCount(['comments', 'attachments'])
+            ->forListing(AuthHelper::getLoggedInUser())
             ->orderByDesc('list_entered_at')
             ->orderByDesc('id')
             ->paginate(self::PER_PAGE);

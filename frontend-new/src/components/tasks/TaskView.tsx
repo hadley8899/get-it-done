@@ -1,9 +1,12 @@
-import { Box, Breadcrumbs, CircularProgress, Divider, IconButton, Link, ListItemIcon, Menu, MenuItem, Stack, Tooltip, Typography } from '@mui/material'
-import { CloseRounded, DeleteOutlineRounded, LinkRounded, MoreHorizRounded, OpenInFullRounded } from '@mui/icons-material'
+import { Alert, Box, Breadcrumbs, Button, CircularProgress, Divider, IconButton, Link, ListItemIcon, Menu, MenuItem, Stack, Tooltip, Typography } from '@mui/material'
+import { ArchiveOutlined, CloseRounded, DeleteOutlineRounded, LinkRounded, MoreHorizRounded, OpenInFullRounded } from '@mui/icons-material'
 import { useState } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { TaskAttachments } from '@/components/tasks/TaskAttachments'
+import { TaskChecklist } from '@/components/tasks/TaskChecklist'
+import { TaskHistory } from '@/components/tasks/TaskHistory'
+import { TaskLinks } from '@/components/tasks/TaskLinks'
 import { TaskComments } from '@/components/tasks/TaskComments'
 import { TaskDescription } from '@/components/tasks/TaskDescription'
 import { TaskSidePanel } from '@/components/tasks/TaskSidePanel'
@@ -93,6 +96,12 @@ export function TaskView({
       </Stack>
       <Divider />
 
+      {task.archived_at ? (
+        <Alert severity="info" action={<Button size="small" color="inherit" onClick={() => void state.setArchived(false)}>Restore</Button>} sx={{ borderRadius: 0 }}>
+          This task is archived. It is hidden from boards and lists.
+        </Alert>
+      ) : null}
+
       <Box
         sx={{
           display: 'grid',
@@ -111,6 +120,8 @@ export function TaskView({
             onUpload={state.uploadAttachments}
             onDelete={state.removeAttachment}
           />
+          <TaskChecklist items={task.checklist ?? []} onAdd={state.addItem} onToggle={state.toggleItem} onRemove={state.removeItem} />
+          <TaskLinks links={task.links ?? []} onAdd={state.addLink} onRemove={state.removeLink} />
           <Divider />
           <TaskComments
             comments={task.comments ?? []}
@@ -119,15 +130,25 @@ export function TaskView({
             onEdit={state.editComment}
             onDelete={state.removeComment}
           />
+          <TaskHistory taskUuid={task.uuid} version={task.updated_at} />
         </Stack>
         <Box sx={{ order: { xs: -1, md: 0 } }}>
           <Box sx={{ position: { md: 'sticky' }, top: { md: 16 } }}>
-            <TaskSidePanel task={task} lists={state.lists} members={state.members} saving={state.savingField !== null} onSave={(patch) => void state.saveField(patch)} />
+            <TaskSidePanel task={task} lists={state.lists} members={state.members} saving={state.savingField !== null} onSave={(patch) => void state.saveField(patch)} onLabels={state.setLabels} />
           </Box>
         </Box>
       </Box>
 
       <Menu anchorEl={menuAnchor} open={Boolean(menuAnchor)} onClose={() => setMenuAnchor(null)}>
+        <MenuItem
+          onClick={() => {
+            setMenuAnchor(null)
+            void state.setArchived(!task.archived_at)
+          }}
+        >
+          <ListItemIcon><ArchiveOutlined fontSize="small" /></ListItemIcon>
+          {task.archived_at ? 'Restore from archive' : 'Archive task'}
+        </MenuItem>
         <MenuItem
           onClick={() => {
             setMenuAnchor(null)

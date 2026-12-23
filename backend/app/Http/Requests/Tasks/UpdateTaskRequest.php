@@ -42,6 +42,8 @@ class UpdateTaskRequest extends FormRequest
             'assigned_to' => ['nullable', 'string', 'max:36'],
             'points' => ['nullable', 'integer', Rule::in(Task::POINT_VALUES)],
             'priority' => ['sometimes', 'required', 'string', Rule::in(Task::PRIORITIES)],
+            'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'recurrence' => ['sometimes', 'nullable', 'string', Rule::in(Task::RECURRENCES)],
         ];
     }
 }

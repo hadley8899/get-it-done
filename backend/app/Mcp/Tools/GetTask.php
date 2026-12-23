@@ -2,6 +2,7 @@
 
 namespace App\Mcp\Tools;
 
+use App\Core\Services\Task\TaskLinks;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -9,7 +10,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Description('Get one task with its description, comments and attachment names.')]
+#[Description('Get one task with its description, checklist, links, comments and attachment names.')]
 #[IsReadOnly(true)]
 #[IsOpenWorld(false)]
 class GetTask extends GetItDoneTool
@@ -35,6 +36,13 @@ class GetTask extends GetItDoneTool
                 'created_at' => $comment->created_at?->toIso8601String(),
             ])->values(),
             'attachments' => $task->attachments->pluck('original_name'),
+            'checklist' => $task->checklistItems->map(fn ($item) => ['uuid' => $item->uuid, 'text' => $item->text, 'done' => $item->is_done]),
+            'links' => array_map(fn (array $link) => [
+                'type' => $link['type'],
+                'reference' => $link['task']['reference'],
+                'name' => $link['task']['name'],
+                'done' => $link['task']['is_done'],
+            ], TaskLinks::for($task, $request->user())),
         ]);
     }
 

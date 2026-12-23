@@ -14,6 +14,7 @@ export function BoardsPage() {
   const [boards, setBoards] = useState<Board[]>([])
   const [loading, setLoading] = useState(true)
   const activeWorkspace = useActiveWorkspace()
+  const [showArchived, setShowArchived] = useState(false)
 
   useEffect(() => {
     let isMounted = true
@@ -28,7 +29,7 @@ export function BoardsPage() {
       }
 
       try {
-        const boardData = await fetchBoards(activeWorkspace.uuid)
+        const boardData = await fetchBoards(activeWorkspace.uuid, showArchived)
 
         if (isMounted) {
           setBoards(boardData)
@@ -47,7 +48,7 @@ export function BoardsPage() {
     return () => {
       isMounted = false
     }
-  }, [activeWorkspace?.uuid])
+  }, [activeWorkspace?.uuid, showArchived])
 
   return (
     <Stack spacing={3}>
@@ -57,6 +58,9 @@ export function BoardsPage() {
         description={activeWorkspace?.name ? `All boards in ${activeWorkspace.name}.` : undefined}
         actions={
           <>
+            <Button onClick={() => setShowArchived((value) => !value)} disabled={!activeWorkspace?.uuid}>
+              {showArchived ? 'Show current boards' : 'Show archived'}
+            </Button>
             <Button component={RouterLink} to="/boards/board-templates" variant="outlined">
               Board templates
             </Button>
@@ -76,6 +80,8 @@ export function BoardsPage() {
         />
       ) : loading ? (
         <EmptyState title="Loading boards" description="Fetching boards for this workspace." />
+      ) : boards.length === 0 && showArchived ? (
+        <EmptyState title="No archived boards" description="Boards you archive from their settings appear here." />
       ) : boards.length === 0 ? (
         <EmptyState
           title="No boards yet"

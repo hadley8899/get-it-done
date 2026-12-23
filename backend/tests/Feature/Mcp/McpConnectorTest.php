@@ -191,6 +191,36 @@ class McpConnectorTest extends ApiTestCase
             ->assertSee('was not found')->assertDontSee('Elsewhere');
     }
 
+    public function test_tools_for_dates_labels_checklists_links_search_and_archive(): void
+    {
+        [$user, , $todo] = $this->boardFor(User::factory()->create());
+        $task = Task::query()->create(['board_list_id' => $todo->id, 'user_id' => $user->id, 'assigned_to' => $user->id, 'name' => 'Ship widget', 'position' => 1]);
+        $other = Task::query()->create(['board_list_id' => $todo->id, 'user_id' => $user->id, 'name' => 'Sign off', 'position' => 2]);
+        $workspace = $todo->board->workspace;
+        \App\Models\Label::query()->create(['workspace_id' => $workspace->id, 'name' => 'bug', 'color' => '#e5484d']);
+        $server = GetItDoneServer::actingAs($user, 'api');
+        $id = $task->uuid;
+
+        $server->tool(Tools\UpdateTask::class, ['task' => $id, 'due_date' => '2020-01-02', 'repeats' => 'weekly', 'labels' => ['bug']])
+            ->assertOk()->assertSee(['2020-01-02', 'weekly', 'bug']);
+        $server->tool(Tools\UpdateTask::class, ['task' => $id, 'labels' => ['nope']])->assertSee('Unknown label');
+        $server->tool(Tools\ListLabels::class, ['workspace' => $workspace->uuid])->assertSee('bug');
+        $server->tool(Tools\MyWork::class, ['overdue' => true])->assertSee('"total":1');
+        $server->tool(Tools\SetChecklistItem::class, ['task' => $id, 'text' => 'Write notes'])->assertOk();
+        $server->tool(Tools\LinkTasks::class, ['task' => $id, 'other' => $other->uuid, 'type' => 'blocked_by'])->assertOk();
+        $server->tool(Tools\GetTask::class, ['task' => $id])->assertSee(['Write notes', 'blocked_by', 'Sign off']);
+        $server->tool(Tools\SearchTasks::class, ['query' => 'widget'])->assertSee('Ship widget');
+        $server->tool(Tools\ArchiveTask::class, ['task' => $id, 'archived' => true])->assertOk();
+        $server->tool(Tools\SearchTasks::class, ['query' => 'widget'])->assertDontSee('Ship widget');
+
+        $outsider = GetItDoneServer::actingAs(User::factory()->create(), 'api');
+        $outsider->tool(Tools\ArchiveTask::class, ['task' => $id, 'archived' => false])->assertSee('was not found');
+        $outsider->tool(Tools\SetChecklistItem::class, ['task' => $id, 'text' => 'x'])->assertSee('was not found');
+        $outsider->tool(Tools\LinkTasks::class, ['task' => $id, 'other' => $other->uuid, 'type' => 'related'])->assertSee('was not found');
+        $outsider->tool(Tools\ListLabels::class, ['workspace' => $workspace->uuid])->assertDontSee('bug');
+        $outsider->tool(Tools\SearchTasks::class, ['archived' => true])->assertDontSee('Ship widget');
+    }
+
     /**
      * @return array{User, Board, BoardList, BoardList}
      */

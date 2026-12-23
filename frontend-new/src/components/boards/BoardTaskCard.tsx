@@ -5,6 +5,7 @@ import { CSS } from '@dnd-kit/utilities'
 import type { ReactNode } from 'react'
 import { useAuth } from '@/auth/AuthContext'
 import { UserAvatar } from '@/components/UserAvatar'
+import { LabelChips, TaskBadges } from '@/components/tasks/TaskBadges'
 import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge'
 import type { BoardTask } from '@/types/board'
 
@@ -22,7 +23,7 @@ function MetaIcon({ icon, label, count }: { icon: ReactNode; label: string; coun
 /**
  * Card content shared by the sortable card and the drag overlay.
  */
-export function BoardTaskCardBody({ task, isOverlay = false }: { task: BoardTask; isOverlay?: boolean }) {
+export function BoardTaskCardBody({ task, isOverlay = false, done = false }: { task: BoardTask; isOverlay?: boolean; done?: boolean }) {
   const compact = useAuth().user?.preferences?.density === 'compact'
 
   return (
@@ -61,6 +62,12 @@ export function BoardTaskCardBody({ task, isOverlay = false }: { task: BoardTask
         </Typography>
         <TaskPriorityBadge priority={task.priority} />
       </Stack>
+      {task.labels?.length ? <Box sx={{ mb: 0.75 }}><LabelChips labels={task.labels} /></Box> : null}
+      {task.due_date || task.checklist_count || task.open_blockers_count || task.recurrence ? (
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.75 }}>
+          <TaskBadges task={task} done={done} />
+        </Stack>
+      ) : null}
       <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
         <Typography variant="caption" sx={{ fontWeight: 700, color: 'text.secondary', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
           {task.reference}
@@ -89,7 +96,7 @@ export function BoardTaskCardBody({ task, isOverlay = false }: { task: BoardTask
   )
 }
 
-export function BoardTaskCard({ task, onOpen }: { task: BoardTask; onOpen: () => void }) {
+export function BoardTaskCard({ task, onOpen, done }: { task: BoardTask; onOpen: () => void; done?: boolean }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: task.uuid })
 
   return (
@@ -112,7 +119,7 @@ export function BoardTaskCard({ task, onOpen }: { task: BoardTask; onOpen: () =>
       {...attributes}
       {...listeners}
     >
-      <BoardTaskCardBody task={task} />
+      <BoardTaskCardBody task={task} done={done} />
     </Box>
   )
 }

@@ -1,5 +1,5 @@
 import { IconButton, InputBase, ListItemIcon, Menu, MenuItem, Stack, Typography } from '@mui/material'
-import { ArrowBackRounded, ArrowForwardRounded, DeleteOutlineRounded, MoreHorizRounded } from '@mui/icons-material'
+import { ArchiveOutlined, ArrowBackRounded, ArrowForwardRounded, DeleteOutlineRounded, MoreHorizRounded } from '@mui/icons-material'
 import { useState } from 'react'
 
 /**
@@ -14,7 +14,9 @@ export function BoardColumnHeader({
   onRename,
   onMove,
   onDelete,
+  onArchiveTasks,
 }: {
+  onArchiveTasks: () => void
   name: string
   count: string
   canMoveLeft: boolean
@@ -110,6 +112,10 @@ export function BoardColumnHeader({
         <MenuItem disabled={!canMoveRight} onClick={() => { setMenuAnchor(null); onMove(1) }}>
           <ListItemIcon><ArrowForwardRounded fontSize="small" /></ListItemIcon>
           Move right
+        </MenuItem>
+        <MenuItem onClick={() => { setMenuAnchor(null); onArchiveTasks() }}>
+          <ListItemIcon><ArchiveOutlined fontSize="small" /></ListItemIcon>
+          Archive all tasks
         </MenuItem>
         <MenuItem onClick={() => { setMenuAnchor(null); onDelete() }} sx={{ color: 'error.main' }}>
           <ListItemIcon><DeleteOutlineRounded fontSize="small" color="error" /></ListItemIcon>

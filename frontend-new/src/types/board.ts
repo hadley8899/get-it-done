@@ -1,4 +1,4 @@
-import type { TaskPriority } from '@/types/task'
+import type { TaskExtras, TaskPriority } from '@/types/task'
 
 export type Board = {
   uuid: string
@@ -9,6 +9,7 @@ export type Board = {
   image?: string | null
   has_cover?: boolean
   tasks_count?: number
+  archived_at?: string | null
   created_at?: string
   updated_at?: string
 }
@@ -20,7 +21,7 @@ export type TaskPerson = {
   avatar?: string | null
 }
 
-export type BoardTask = {
+export type BoardTask = TaskExtras & {
   uuid: string
   reference: string
   name: string

@@ -43,10 +43,9 @@ class BoardListsWithTasksService
             ->all();
         $hideBefore = UserPreferences::hideDoneBefore($user);
 
-        $lists->load(['tasks' => function ($query) use ($doneListIds, $hideBefore) {
-            $query->with(['boardList.board.workspace', 'user', 'assignedTo'])
-                ->withCount(['comments', 'attachments'])
-                ->orderBy('position', 'asc');
+        $lists->load(['tasks' => function ($query) use ($doneListIds, $hideBefore, $user) {
+            $query->getQuery()->forListing($user);
+            $query->whereNull('archived_at')->orderBy('position', 'asc');
 
             if ($hideBefore !== null && $doneListIds !== []) {
                 $query->where(fn ($visible) => $visible
@@ -60,6 +59,7 @@ class BoardListsWithTasksService
             ? collect()
             : Task::query()
                 ->whereIn('board_list_id', $doneListIds)
+                ->whereNull('archived_at')
                 ->where('list_entered_at', '<', $hideBefore)
                 ->selectRaw('board_list_id, COUNT(*) as aggregate')
                 ->groupBy('board_list_id')

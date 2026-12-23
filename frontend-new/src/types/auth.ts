@@ -10,6 +10,7 @@ export type UserPreferences = {
   done_words: string[]
   /** Days a task stays in a done column on the board before it is hidden; 0 never hides. */
   hide_done_after_days: number
+  email_notifications: boolean
 }
 
 export type UserSession = {

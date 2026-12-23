@@ -1,11 +1,22 @@
-import { Box, MenuItem, Paper, Select, Stack, Typography } from '@mui/material'
+import { Box, MenuItem, Paper, Select, Stack, TextField, Typography } from '@mui/material'
 import type { ReactNode } from 'react'
 import { UserAvatar } from '@/components/UserAvatar'
+import { TaskLabels } from '@/components/tasks/TaskLabels'
 import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge'
 import { formatRelative } from '@/components/tasks/formatRelative'
 import type { TaskFieldPatch } from '@/hooks/useTaskDetails'
 import type { BoardList } from '@/types/board'
-import { DEFAULT_TASK_PRIORITY, STORY_POINT_VALUES, TASK_PRIORITIES, type TaskDetails, type TaskPriority } from '@/types/task'
+import {
+  DEFAULT_TASK_PRIORITY,
+  STORY_POINT_VALUES,
+  TASK_PRIORITIES,
+  TASK_RECURRENCE_LABELS,
+  TASK_RECURRENCES,
+  type Label,
+  type TaskDetails,
+  type TaskPriority,
+  type TaskRecurrence,
+} from '@/types/task'
 import type { WorkspaceMember } from '@/types/workspace'
 
 function Field({ label, children }: { label: string; children: ReactNode }) {
@@ -31,8 +42,10 @@ export function TaskSidePanel({
   lists,
   members,
   onSave,
+  onLabels,
   saving,
 }: {
+  onLabels: (labels: Label[]) => Promise<void>
   task: TaskDetails
   lists: BoardList[]
   members: WorkspaceMember[]
@@ -161,6 +174,47 @@ export function TaskSidePanel({
                 <MenuItem key={points} value={String(points)}>{points}</MenuItem>
               ))}
             </Select>
+          </Field>
+          <Field label="Due date">
+            <TextField
+              type="date"
+              size="small"
+              fullWidth
+              key={task.due_date ?? 'none'}
+              defaultValue={task.due_date ?? ''}
+              onBlur={(event) => {
+                const next = event.target.value || null
+                if (next !== (task.due_date ?? null)) onSave({ due_date: next })
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') (event.target as HTMLInputElement).blur()
+              }}
+              slotProps={{ htmlInput: { 'aria-label': 'Due date' } }}
+              sx={{ '& .MuiOutlinedInput-notchedOutline': { borderColor: 'transparent' } }}
+            />
+          </Field>
+          <Field label="Repeats">
+            <Select
+              value={task.recurrence ?? ''}
+              displayEmpty
+              size="small"
+              inputProps={{ 'aria-label': 'Repeats' }}
+              onChange={(event) => onSave({ recurrence: (event.target.value || null) as TaskRecurrence | null })}
+              renderValue={(value) => (
+                <Typography variant="body2" color={value ? 'text.primary' : 'text.secondary'}>
+                  {value ? TASK_RECURRENCE_LABELS[value as TaskRecurrence] : 'Never'}
+                </Typography>
+              )}
+              sx={quietSelectSx}
+            >
+              <MenuItem value="">Never</MenuItem>
+              {TASK_RECURRENCES.map((recurrence) => (
+                <MenuItem key={recurrence} value={recurrence}>{TASK_RECURRENCE_LABELS[recurrence]}</MenuItem>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Labels">
+            <TaskLabels workspaceUuid={task.workspace_uuid} value={task.labels ?? []} onChange={onLabels} />
           </Field>
         </Stack>
       </Paper>

@@ -44,6 +44,8 @@ class StoreTaskRequest extends FormRequest
             'description' => ['nullable', 'string'],
             'points' => ['nullable', 'integer', Rule::in(Task::POINT_VALUES)],
             'priority' => ['sometimes', 'required', 'string', Rule::in(Task::PRIORITIES)],
+            'due_date' => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'recurrence' => ['sometimes', 'nullable', 'string', Rule::in(Task::RECURRENCES)],
             'assigned_to' => ['nullable'],
         ];
     }

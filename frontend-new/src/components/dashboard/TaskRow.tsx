@@ -2,6 +2,7 @@ import { Box, Chip, Stack, Typography } from '@mui/material'
 import { ChatBubbleOutlineRounded } from '@mui/icons-material'
 import { Link as RouterLink } from 'react-router-dom'
 import { UserAvatar } from '@/components/UserAvatar'
+import { LabelChips, TaskBadges } from '@/components/tasks/TaskBadges'
 import { TaskPriorityBadge } from '@/components/tasks/TaskPriorityBadge'
 import { formatRelative } from '@/components/tasks/formatRelative'
 import type { MyWorkTask } from '@/types/task'
@@ -14,7 +15,9 @@ export function TaskRow({
   showStatus = false,
   showAssignee = false,
   showUpdated = false,
+  done = false,
 }: {
+  done?: boolean
   task: MyWorkTask
   showStatus?: boolean
   showAssignee?: boolean
@@ -44,6 +47,8 @@ export function TaskRow({
           {showUpdated ? ` · ${formatRelative(task.updated_at)}` : ''}
         </Typography>
       </Stack>
+      <Box sx={{ display: { xs: 'none', md: 'block' } }}><LabelChips labels={task.labels} /></Box>
+      <TaskBadges task={task} done={done || task.is_done} />
       <TaskPriorityBadge priority={task.priority} />
       {task.comments_count ? (
         <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', color: 'text.secondary', display: { xs: 'none', sm: 'flex' } }}>

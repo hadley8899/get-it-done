@@ -4,6 +4,7 @@ namespace App\Mcp\Tools;
 
 use App\Core\Services\Workspace\WorkspacePermissionService;
 use App\Models\Board;
+use App\Models\Label;
 use App\Models\Task;
 use App\Models\User;
 use App\Models\Workspace;
@@ -63,6 +64,21 @@ abstract class GetItDoneTool extends Tool
         return $value;
     }
 
+    /**
+     * @param list<string> $names
+     * @return list<int> ids of the workspace's labels with those names
+     */
+    protected function labelIds(array $names, Workspace $workspace): array
+    {
+        $labels = Label::query()->where('workspace_id', $workspace->id)->whereIn('name', $names)->get();
+
+        if ($labels->count() !== count(array_unique(array_map('mb_strtolower', $names)))) {
+            $this->fail('labels', 'Unknown label. Use list-labels for the names in this workspace.');
+        }
+
+        return $labels->pluck('id')->all();
+    }
+
     protected function fail(string $field, string $message): never
     {
         throw ValidationException::withMessages([$field => $message]);
@@ -79,6 +95,10 @@ abstract class GetItDoneTool extends Tool
             'name' => $task->name,
             'points' => $task->points,
             'priority' => $task->priority,
+            'due_date' => $task->due_date?->format('Y-m-d'),
+            'repeats' => $task->recurrence,
+            'labels' => $task->labels->pluck('name'),
+            ...($task->archived_at ? ['archived' => true] : []),
             'assignee' => $task->assignedTo?->name,
             'updated_at' => $task->updated_at?->toIso8601String(),
         ];

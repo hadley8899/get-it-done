@@ -26,6 +26,7 @@ class BoardResource extends JsonResource
             'image' => $hasCover ? null : $this->image,
             'has_cover' => $hasCover,
             'tasks_count' => $this->whenCounted('tasks'),
+            'archived_at' => $this->archived_at,
             'created_at' => $this->created_at,
             'updated_at' => $this->updated_at,
         ];

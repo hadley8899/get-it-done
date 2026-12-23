@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   AddRounded,
   AutoStoriesRounded,
+  CalendarMonthRounded,
+  SearchRounded,
   DashboardRounded,
   DarkModeRounded,
   ExpandMoreRounded,
@@ -30,12 +32,15 @@ import {
   MenuItem,
   Stack,
   Toolbar,
+  Tooltip,
   Typography,
   useMediaQuery,
 } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
+import { QuickCaptureDialog } from '@/components/capture/QuickCaptureDialog'
+import { NotificationBell } from '@/components/NotificationBell'
 import { saveUserPreferences } from '@/services/userSettingsService'
 import { useColorMode } from '@/theme/colorMode'
 import { notifySuccess } from '@/services/toastService'
@@ -50,6 +55,8 @@ import type { Workspace } from '@/types/workspace'
 const navigationItems = [
   { label: 'Dashboard', to: '/dashboard', icon: <DashboardRounded /> },
   { label: 'Boards', to: '/boards', icon: <FolderRounded /> },
+  { label: 'Search', to: '/search', icon: <SearchRounded /> },
+  { label: 'Calendar', to: '/calendar', icon: <CalendarMonthRounded /> },
   { label: 'Knowledgebases', to: '/knowledgebase', icon: <AutoStoriesRounded /> },
   { label: 'Workspaces', to: '/workspaces', icon: <WorkspacesRounded /> },
   { label: 'Settings', to: '/settings', icon: <SettingsRounded /> },
@@ -66,6 +73,7 @@ export function AppShell() {
   const [loadingWorkspaces, setLoadingWorkspaces] = useState(true)
   const [workspaceMenuAnchorEl, setWorkspaceMenuAnchorEl] = useState<HTMLElement | null>(null)
   const [userMenuAnchorEl, setUserMenuAnchorEl] = useState<HTMLElement | null>(null)
+  const [captureOpen, setCaptureOpen] = useState(false)
   const theme = useTheme()
   const isDesktop = useMediaQuery(theme.breakpoints.up('lg'))
   const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'))
@@ -90,6 +98,8 @@ export function AppShell() {
     if (location.pathname.startsWith('/workspaces')) return 'Workspaces'
     if (location.pathname.startsWith('/settings')) return 'Settings'
     if (location.pathname.startsWith('/tasks')) return 'Tasks'
+    if (location.pathname.startsWith('/search')) return 'Search'
+    if (location.pathname.startsWith('/calendar')) return 'Calendar'
     return 'Dashboard'
   }, [location.pathname])
 
@@ -141,6 +151,24 @@ export function AppShell() {
       isMounted = false
     }
   }, [location.pathname])
+
+  // "c" adds a task and "/" searches, unless you are typing or a dialog is open.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.defaultPrevented) return
+      const target = event.target as HTMLElement
+      if (target.closest('input, textarea, select, [contenteditable="true"], [role="dialog"], [role="menu"], [role="listbox"]')) return
+      if (event.key === 'c') {
+        event.preventDefault()
+        setCaptureOpen(true)
+      } else if (event.key === '/') {
+        event.preventDefault()
+        navigate('/search')
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
 
   const handleRefreshWorkspaces = () => {
     setLoadingWorkspaces(true)
@@ -239,6 +267,12 @@ export function AppShell() {
             </Typography>
           </Stack>
           <Box sx={{ flexGrow: 1 }} />
+          <Tooltip title="New task (press c)" arrow>
+            <IconButton color="primary" onClick={() => setCaptureOpen(true)} aria-label="New task" disabled={!workspaces.length}>
+              <AddRounded />
+            </IconButton>
+          </Tooltip>
+          <NotificationBell />
           <Button
             color="inherit"
             variant="outlined"
@@ -258,7 +292,7 @@ export function AppShell() {
             sx={{
               mr: 1,
               minWidth: { xs: 0, sm: 220 },
-              maxWidth: { xs: 138, sm: 320 },
+              maxWidth: { xs: 104, sm: 320 },
               px: { xs: 1, sm: 1.5 },
               justifyContent: 'flex-start',
               borderColor: 'divider',
@@ -278,7 +312,8 @@ export function AppShell() {
               void saveUserPreferences({ theme: next }).catch(() => undefined)
             }}
             aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-            sx={{ mr: 0.5 }}
+            // Phones have no room for it; the theme is also under Settings.
+            sx={{ mr: 0.5, display: { xs: 'none', sm: 'inline-flex' } }}
           >
             {mode === 'dark' ? <LightModeRounded /> : <DarkModeRounded />}
           </IconButton>
@@ -394,6 +429,8 @@ export function AppShell() {
           </MenuItem>
         ))}
       </Menu>
+
+      <QuickCaptureDialog open={captureOpen && workspaces.length > 0} workspaces={workspaces} onClose={() => setCaptureOpen(false)} />
 
       <Box component="nav" sx={{ width: { lg: drawerWidth }, flexShrink: { lg: 0 } }}>
         <Drawer

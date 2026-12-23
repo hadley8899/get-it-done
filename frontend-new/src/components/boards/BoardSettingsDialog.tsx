@@ -98,6 +98,7 @@ export function BoardSettingsDialog({
   onDeleteList,
   onReorderLists,
   onDeleteBoard,
+  onArchiveBoard,
 }: {
   open: boolean
   board: Board | null
@@ -112,6 +113,7 @@ export function BoardSettingsDialog({
   onRenameList: (listUuid: string, name: string) => Promise<void>
   onDeleteList: (listUuid: string) => Promise<void>
   onReorderLists: (listUuids: string[]) => Promise<void>
+  onArchiveBoard: () => Promise<void>
   onDeleteBoard: () => Promise<void>
 }) {
   const {
@@ -340,6 +342,9 @@ export function BoardSettingsDialog({
             <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
               Dangerous actions
             </Typography>
+            <Button variant="outlined" onClick={() => void onArchiveBoard()} disabled={isDeletingBoard || isSaving}>
+              {board?.archived_at ? 'Restore board from archive' : 'Archive board (keeps everything)'}
+            </Button>
             <Button
               color="error"
               variant="outlined"

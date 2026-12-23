@@ -26,6 +26,11 @@ class Board extends Model
         'icon',
     ];
 
+    protected function casts(): array
+    {
+        return ['archived_at' => 'datetime'];
+    }
+
     /**
      * @return BelongsTo
      */

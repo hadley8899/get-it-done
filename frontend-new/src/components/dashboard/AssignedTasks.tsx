@@ -1,6 +1,7 @@
 import { Button, Divider, Paper, Stack, Typography } from '@mui/material'
 import { useMemo, useState } from 'react'
 import { TaskRow } from '@/components/dashboard/TaskRow'
+import { isOverdue } from '@/components/tasks/dueDate'
 import type { MyWorkTask } from '@/types/task'
 
 const COLLAPSED_GROUP_SIZE = 5
@@ -36,7 +37,7 @@ function TaskGroup({
         {title} · {tasks.length}
       </Typography>
       {(expanded ? tasks : tasks.slice(0, COLLAPSED_GROUP_SIZE)).map((task) => (
-        <TaskRow key={task.uuid} task={task} showStatus={title === 'Recently done'} />
+        <TaskRow key={task.uuid} task={task} showStatus={title === 'Recently done'} done={title === 'Recently done'} />
       ))}
       {tasks.length > COLLAPSED_GROUP_SIZE ? (
         <Button size="small" onClick={onToggle} sx={{ alignSelf: 'flex-start', minHeight: 28, ml: 0.5 }}>
@@ -61,11 +62,15 @@ export function AssignedTasks({ tasks, done, doneCount }: { tasks: MyWorkTask[];
     for (const task of tasks) {
       byStatus.set(task.list_name, [...(byStatus.get(task.list_name) ?? []), task])
     }
+    // Soonest due first; undated tasks keep their most-recently-updated order.
+    byStatus.forEach((entries) => entries.sort((a, b) => (a.due_date ?? '9999').localeCompare(b.due_date ?? '9999')))
     return [...byStatus.entries()].sort(([a], [b]) => statusRank(a) - statusRank(b) || a.localeCompare(b))
   }, [tasks])
 
   const toggle = (key: string) =>
     setExpanded((current) => (current.includes(key) ? current.filter((entry) => entry !== key) : [...current, key]))
+
+  const overdue = tasks.filter((task) => isOverdue(task.due_date)).length
 
   return (
     <Paper variant="outlined" sx={{ borderRadius: '12px', boxShadow: 'none' }}>
@@ -73,6 +78,7 @@ export function AssignedTasks({ tasks, done, doneCount }: { tasks: MyWorkTask[];
         <Typography variant="subtitle1" sx={{ fontWeight: 700, flex: 1 }}>
           Assigned to me{' '}
           <Typography component="span" color="text.secondary">{tasks.length}</Typography>
+          {overdue ? <Typography component="span" variant="body2" color="error" sx={{ ml: 1, fontWeight: 700 }}>{overdue} overdue</Typography> : null}
         </Typography>
         {doneCount > 0 ? (
           <Button size="small" onClick={() => setShowDone((current) => !current)} sx={{ minHeight: 30 }}>

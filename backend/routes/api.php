@@ -13,6 +13,11 @@ use App\Http\Controllers\TaskCommentController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Controllers\MyWorkController;
+use App\Http\Controllers\ArchiveController;
+use App\Http\Controllers\LabelController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\TaskExtrasController;
+use App\Http\Controllers\TaskSearchController;
 use App\Http\Controllers\WorkspaceController;
 use App\Http\Controllers\WorkspaceMembersController;
 use App\Http\Middleware\EnsureResourceOwner;
@@ -91,6 +96,10 @@ Route::middleware(['auth:api', RejectConnectorTokens::class, EnsurePasswordChang
                 Route::put('boardLists/{boardList:uuid}', [BoardListController::class, 'update'])->name('boards.lists.update');
 
                 Route::post('{boardList:uuid}/tasks', [TaskController::class, 'store'])->name('boards.lists.tasks.store');
+
+                Route::post('archive', [ArchiveController::class, 'board'])->name('boards.archive');
+                Route::get('archived-tasks', [ArchiveController::class, 'boardTasks'])->name('boards.archived-tasks');
+                Route::post('boardLists/{boardList:uuid}/archive-tasks', [ArchiveController::class, 'column'])->name('boards.lists.archive-tasks');
             });
         });
     });
@@ -128,11 +137,32 @@ Route::middleware(['auth:api', RejectConnectorTokens::class, EnsurePasswordChang
     });
 
     Route::get('my-work', MyWorkController::class)->name('my-work');
+    Route::get('search', [TaskSearchController::class, 'search'])->name('search');
+    Route::get('calendar', [TaskSearchController::class, 'calendar'])->name('calendar');
+    Route::post('task-archive', [ArchiveController::class, 'bulk'])->name('tasks.bulk-archive');
+    Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/read/{notification?}', [NotificationController::class, 'read'])->name('notifications.read');
+
+    Route::prefix('workspaces/{workspace:uuid}/labels')->middleware(EnsureWorkspaceAccess::class)->group(function () {
+        Route::get('', [LabelController::class, 'index'])->name('labels.index');
+        Route::post('', [LabelController::class, 'store'])->name('labels.store');
+        Route::put('{label}', [LabelController::class, 'update'])->whereUuid('label')->name('labels.update');
+        Route::delete('{label}', [LabelController::class, 'destroy'])->whereUuid('label')->name('labels.destroy');
+    });
 
     Route::prefix('tasks/{task:uuid}')->middleware(EnsureWorkspaceAccess::class)->scopeBindings()->group(function () {
         Route::get('', [TaskController::class, 'show'])->name('tasks.show');
         Route::put('', [TaskController::class, 'update'])->name('tasks.update');
         Route::delete('', [TaskController::class, 'destroy'])->name('tasks.destroy');
+
+        Route::put('labels', [TaskExtrasController::class, 'setLabels'])->name('tasks.labels');
+        Route::post('checklist', [TaskExtrasController::class, 'addChecklistItem'])->name('tasks.checklist.store');
+        Route::put('checklist/{item}', [TaskExtrasController::class, 'updateChecklistItem'])->whereUuid('item')->name('tasks.checklist.update');
+        Route::delete('checklist/{item}', [TaskExtrasController::class, 'removeChecklistItem'])->whereUuid('item')->name('tasks.checklist.destroy');
+        Route::post('links', [TaskExtrasController::class, 'addLink'])->name('tasks.links.store');
+        Route::delete('links/{link}', [TaskExtrasController::class, 'removeLink'])->whereUuid('link')->name('tasks.links.destroy');
+        Route::get('activity', [TaskExtrasController::class, 'activity'])->name('tasks.activity');
+        Route::post('archive', [TaskExtrasController::class, 'archive'])->name('tasks.archive');
 
         Route::prefix('comments')->group(function () {
             Route::get('', [TaskCommentController::class, 'index'])->name('tasks.comments');

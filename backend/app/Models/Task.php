@@ -2,13 +2,20 @@
 
 namespace App\Models;
 
+use App\Core\Services\Workspace\WorkspaceListService;
+use App\Core\Support\UserPreferences;
+use App\Observers\TaskObserver;
 use App\Traits\TableUUID;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
+#[ObservedBy(TaskObserver::class)]
 class Task extends Model
 {
     use HasFactory, TableUUID, SoftDeletes;
@@ -25,6 +32,8 @@ class Task extends Model
 
     public const PRIORITIES = ['low', self::DEFAULT_PRIORITY, 'high', 'urgent'];
 
+    public const RECURRENCES = ['daily', 'weekly', 'fortnightly', 'monthly', 'yearly'];
+
     protected $attributes = [
         'priority' => self::DEFAULT_PRIORITY,
     ];
@@ -38,12 +47,16 @@ class Task extends Model
         'points',
         'priority',
         'position',
+        'due_date',
+        'recurrence',
     ];
 
     protected function casts(): array
     {
         return [
             'list_entered_at' => 'datetime',
+            'due_date' => 'date:Y-m-d',
+            'archived_at' => 'datetime',
         ];
     }
 
@@ -57,6 +70,71 @@ class Task extends Model
                 $task->list_entered_at = now();
             }
         });
+    }
+
+    /** Not archived, and not on an archived board. */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereNull('tasks.archived_at')
+            ->whereHas('boardList.board', fn (Builder $boards) => $boards->whereNull('boards.archived_at'));
+    }
+
+    /** In a column whose name contains one of the user's finished words. */
+    public function scopeDone(Builder $query, User $user): void
+    {
+        $query->whereHas('boardList', fn (Builder $lists) => $lists
+            ->whereRaw('LOWER(board_lists.name) REGEXP ?', [UserPreferences::doneListPattern($user)]));
+    }
+
+    public function scopeNotDone(Builder $query, User $user): void
+    {
+        $query->whereDoesntHave('boardList', fn (Builder $lists) => $lists
+            ->whereRaw('LOWER(board_lists.name) REGEXP ?', [UserPreferences::doneListPattern($user)]));
+    }
+
+    /** Tasks in workspaces the user owns or belongs to. */
+    public function scopeAccessibleTo(Builder $query, User $user): void
+    {
+        $workspaceIds = WorkspaceListService::workspacesForUser($user->id)->pluck('id');
+
+        $query->whereHas('boardList.board', fn (Builder $boards) => $boards->whereIn('workspace_id', $workspaceIds));
+    }
+
+    /**
+     * Everything a task card shows, so listing tasks does not query per row.
+     */
+    public function scopeForListing(Builder $query, User $user): void
+    {
+        $query->with(['boardList.board.workspace', 'user', 'assignedTo', 'labels'])
+            ->withCount([
+                'comments',
+                'attachments',
+                'checklistItems',
+                'checklistItems as checklist_done_count' => fn (Builder $items) => $items->where('is_done', true),
+                'blockers as open_blockers_count' => fn (Builder $blockers) => $blockers->whereNull('tasks.archived_at')->notDone($user),
+            ]);
+    }
+
+    public function labels(): BelongsToMany
+    {
+        return $this->belongsToMany(Label::class)->orderBy('name');
+    }
+
+    public function checklistItems(): HasMany
+    {
+        return $this->hasMany(ChecklistItem::class)->orderBy('position')->orderBy('id');
+    }
+
+    /** Tasks this one waits on. */
+    public function blockers(): BelongsToMany
+    {
+        return $this->belongsToMany(Task::class, 'task_links', 'task_id', 'linked_task_id')
+            ->wherePivot('type', TaskLink::BLOCKED_BY);
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(TaskActivity::class)->latest('id');
     }
 
     public function reference(): string

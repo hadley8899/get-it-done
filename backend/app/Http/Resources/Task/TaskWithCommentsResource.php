@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Task;
 
+use App\Core\Services\Task\TaskLinks;
 use App\Http\Resources\User\UserResource;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -28,6 +29,12 @@ class TaskWithCommentsResource extends JsonResource
             'name' => $this->name,
             'points' => $this->points,
             'priority' => $this->priority,
+            'due_date' => $this->due_date?->format('Y-m-d'),
+            'recurrence' => $this->recurrence,
+            'archived_at' => $this->archived_at,
+            'labels' => LabelResource::collection($this->labels),
+            'checklist' => ChecklistItemResource::collection($this->checklistItems),
+            'links' => TaskLinks::for($this->resource, $request->user()),
             'user' => new UserResource($this->user),
             'board_list' => $this->boardList->uuid,
             'assigned_to' => new UserResource($this->assignedTo),

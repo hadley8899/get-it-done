@@ -2,6 +2,7 @@ import { Box, CircularProgress, Stack } from '@mui/material'
 import { DndContext, DragOverlay } from '@dnd-kit/core'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ArchivedTasksDialog } from '@/components/boards/ArchivedTasksDialog'
 import { AddBoardColumn } from '@/components/boards/AddBoardColumn'
 import { BoardColumn } from '@/components/boards/BoardColumn'
 import { BoardSettingsDialog } from '@/components/boards/BoardSettingsDialog'
@@ -12,6 +13,7 @@ import { boardBackgroundCss } from '@/components/boards/boardBackgrounds'
 import { ConfirmDialog } from '@/components/ConfirmDialog'
 import { EmptyState } from '@/components/EmptyState'
 import { TaskDialog } from '@/components/tasks/TaskDialog'
+import { isOverdue } from '@/components/tasks/dueDate'
 import { useActiveWorkspace } from '@/hooks/useActiveWorkspace'
 import { MIN_BACKGROUND_WIDTH, useBoardCoverImage } from '@/hooks/useBoardCover'
 import { useBoardDragAndDrop, type TaskMove } from '@/hooks/useBoardDragAndDrop'
@@ -30,10 +32,11 @@ import {
   updateBoardList,
 } from '@/services/boardService'
 import { forgetLastBoard, rememberLastBoard } from '@/services/lastBoardService'
+import { archiveColumnTasks, setBoardArchived } from '@/services/taskService'
 import { notifyError, notifySuccess } from '@/services/toastService'
 import { fetchWorkspaceMembers } from '@/services/workspaceService'
 import type { Board, BoardList, BoardTask } from '@/types/board'
-import { DEFAULT_TASK_PRIORITY, type TaskPriority } from '@/types/task'
+import { DEFAULT_TASK_PRIORITY, type Label, type TaskPriority } from '@/types/task'
 import type { Workspace, WorkspaceMember } from '@/types/workspace'
 
 function matchesFilters(task: BoardTask, search: string, assignees: string[], priority: TaskPriority | '') {
@@ -89,6 +92,11 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
   const [listToDelete, setListToDelete] = useState<BoardList | null>(null)
   const [deletingList, setDeletingList] = useState(false)
   const openTaskReference = searchParams.get('task')
+  const [labelFilter, setLabelFilter] = useState('')
+  const [overdueOnly, setOverdueOnly] = useState(false)
+  const [archivedOpen, setArchivedOpen] = useState(false)
+  const [listToArchive, setListToArchive] = useState<BoardList | null>(null)
+  const [archiving, setArchiving] = useState(false)
 
   const cover = useBoardCoverImage(workspaceUuid, uuid, board?.has_cover, board?.image ?? board?.updated_at)
   const coverIsSharp = cover !== null && cover.width >= MIN_BACKGROUND_WIDTH
@@ -141,6 +149,12 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
     if (board) rememberLastBoard(uuid, activeWorkspace)
   }, [activeWorkspace, board, uuid])
 
+  useEffect(() => {
+    const captured = () => void refreshLists()
+    window.addEventListener('task:captured', captured)
+    return () => window.removeEventListener('task:captured', captured)
+  }, [refreshLists])
+
   const persistMove = useCallback(async (move: TaskMove) => {
     try {
       if (move.kind === 'reorder') {
@@ -164,10 +178,20 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
   const visibleTasksByList = useMemo(() => {
     const result: Record<string, BoardTask[]> = {}
     for (const list of boardLists) {
-      result[list.uuid] = list.tasks.filter((task) => matchesFilters(task, search, assigneeFilter, priorityFilter))
+      result[list.uuid] = list.tasks.filter((task) =>
+        matchesFilters(task, search, assigneeFilter, priorityFilter)
+        && (!labelFilter || task.labels?.some((label) => label.uuid === labelFilter))
+        && (!overdueOnly || (!list.is_done && isOverdue(task.due_date))))
     }
     return result
-  }, [assigneeFilter, boardLists, priorityFilter, search])
+  }, [assigneeFilter, boardLists, labelFilter, overdueOnly, priorityFilter, search])
+
+  /** The labels in use on this board. */
+  const boardLabels = useMemo(() => {
+    const found = new Map<string, Label>()
+    boardLists.forEach((list) => list.tasks.forEach((task) => task.labels?.forEach((label) => found.set(label.uuid, label))))
+    return [...found.values()].sort((a, b) => a.name.localeCompare(b.name))
+  }, [boardLists])
 
   const listToDeleteTaskCount = (listToDelete?.tasks.length ?? 0) + (listToDelete?.hidden_tasks_count ?? 0)
 
@@ -260,7 +284,15 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
           setSearch('')
           setAssigneeFilter([])
           setPriorityFilter('')
+          setLabelFilter('')
+          setOverdueOnly(false)
         }}
+        labels={boardLabels}
+        labelFilter={labelFilter}
+        onLabelFilterChange={setLabelFilter}
+        overdueOnly={overdueOnly}
+        onToggleOverdue={() => setOverdueOnly((value) => !value)}
+        onOpenArchived={() => setArchivedOpen(true)}
         onOpenSettings={() => setSettingsOpen(true)}
         onBackground={Boolean(background)}
       />
@@ -292,6 +324,7 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
               onOpenTask={(task) => openTask(task.reference)}
               onCreateTask={handleCreateTask}
               onViewCompleted={(column) => setCompletedListUuid(column.uuid)}
+              onArchiveTasks={setListToArchive}
             />
           ))}
           <AddBoardColumn translucent={Boolean(background)} onCreate={handleCreateList} />
@@ -326,6 +359,41 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
             setDeletingList(false)
           }
         }}
+      />
+
+      <ConfirmDialog
+        open={listToArchive !== null}
+        title={`Archive everything in ${listToArchive?.name ?? ''}?`}
+        description="The tasks are hidden, not deleted. You can restore them from Archived tasks."
+        confirmLabel="Archive tasks"
+        isLoading={archiving}
+        onClose={() => !archiving && setListToArchive(null)}
+        onConfirm={async () => {
+          if (!listToArchive) return
+          setArchiving(true)
+          try {
+            const count = await archiveColumnTasks(workspaceUuid, uuid, listToArchive.uuid)
+            await refreshLists()
+            notifySuccess(`${count} task${count === 1 ? '' : 's'} archived.`)
+            setListToArchive(null)
+          } catch {
+            notifyError('Could not archive the tasks.')
+          } finally {
+            setArchiving(false)
+          }
+        }}
+      />
+
+      <ArchivedTasksDialog
+        open={archivedOpen}
+        workspaceUuid={workspaceUuid}
+        boardUuid={uuid}
+        onClose={() => setArchivedOpen(false)}
+        onOpenTask={(reference) => {
+          setArchivedOpen(false)
+          openTask(reference)
+        }}
+        onRestored={() => void refreshLists()}
       />
 
       <CompletedTasksDialog
@@ -376,6 +444,16 @@ function BoardView({ uuid, activeWorkspace }: { uuid: string; activeWorkspace: W
         onReorderLists={async (listUuids) => {
           await reorderBoardLists(workspaceUuid, uuid, listUuids)
           await refreshLists()
+        }}
+        onArchiveBoard={async () => {
+          try {
+            await setBoardArchived(workspaceUuid, uuid, !board.archived_at)
+            notifySuccess(board.archived_at ? 'Board restored.' : 'Board archived.')
+            forgetLastBoard(uuid)
+            navigate('/boards')
+          } catch {
+            notifyError('Could not change the board.')
+          }
         }}
         onDeleteBoard={async () => {
           setDeletingBoard(true)

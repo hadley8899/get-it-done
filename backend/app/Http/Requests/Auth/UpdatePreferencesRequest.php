@@ -31,6 +31,7 @@ class UpdatePreferencesRequest extends FormRequest
             'landing_page' => ['sometimes', 'string', Rule::in(UserPreferences::LANDING_PAGES)],
             'done_words' => ['sometimes', 'array', 'min:1', 'max:'.UserPreferences::MAX_DONE_WORDS],
             'done_words.*' => ['required', 'string', 'max:40', 'regex:/^[\pL\pN ]+$/u'],
+            'email_notifications' => ['sometimes', 'boolean'],
             'hide_done_after_days' => ['sometimes', 'integer', Rule::in(UserPreferences::HIDE_DONE_AFTER_DAYS)],
         ];
     }

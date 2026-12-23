@@ -23,8 +23,10 @@ export function DashboardPage() {
 
   useEffect(() => {
     let current = true
-    void fetchMyWork()
-      .then((data) => current && setWork(data))
+    const load = () => fetchMyWork().then((data) => current && setWork(data))
+    const captured = () => void load().catch(() => undefined)
+    window.addEventListener('task:captured', captured)
+    void load()
       .catch(() => {
         if (current) {
           setWork({ assigned: [], done: [], done_count: 0, recent: [] })
@@ -36,6 +38,7 @@ export function DashboardPage() {
       .catch(() => undefined)
     return () => {
       current = false
+      window.removeEventListener('task:captured', captured)
     }
   }, [])
 
@@ -67,7 +70,7 @@ export function DashboardPage() {
           <CircularProgress aria-label="Loading your work" />
         </Box>
       ) : (
-        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'minmax(0, 3fr) minmax(0, 2fr)' }, gap: 3, alignItems: 'start' }}>
+        <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 3fr) minmax(0, 2fr)' }, gap: 3, alignItems: 'start' }}>
           <AssignedTasks tasks={work.assigned} done={work.done} doneCount={work.done_count} />
           <Paper variant="outlined" sx={{ borderRadius: '12px', boxShadow: 'none' }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 700, px: 2, py: 1.5 }}>Recently updated</Typography>

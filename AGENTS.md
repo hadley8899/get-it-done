@@ -104,6 +104,12 @@ Key patterns:
 - Token stored in localStorage as `loggedInUser`
 - User data stored in localStorage as `userData`
 
+### Task features
+- Task history, assignment notices and recurrence hang off `TaskObserver`, so save tasks through Eloquent (not query-builder updates).
+- Listings use the `Task` scopes `accessibleTo`, `active` (hides archived tasks and boards), `done`/`notDone` and `forListing`. New task lists should use them.
+- Archiving (`archived_at`) is the non-destructive way to hide work; it is separate from soft delete.
+- Comment and assignment notices go to the `notifications` table and by email (`email_notifications` preference). Nothing needs a queue or cron.
+
 ### MCP connector (AI assistants)
 - `POST /mcp` serves Claude, ChatGPT and other MCP clients. Server and tools are in `backend/app/Mcp/`, routes in `backend/routes/ai.php`.
 - Sign-in is Passport OAuth: browser pages in `backend/routes/oauth.php`, approval view in `resources/views/mcp/`.

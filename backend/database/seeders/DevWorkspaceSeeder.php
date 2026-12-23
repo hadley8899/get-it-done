@@ -5,6 +5,8 @@ namespace Database\Seeders;
 use App\Core\Support\UserPreferences;
 use App\Models\Board;
 use App\Models\BoardList;
+use App\Models\Label;
+use App\Models\TaskLink;
 use App\Models\Task;
 use App\Models\TaskAttachment;
 use App\Models\TaskComment;
@@ -193,6 +195,7 @@ class DevWorkspaceSeeder extends Seeder
 
         $this->createInvites();
         $this->createAttachments();
+        $this->createTaskExtras();
     }
 
     /**
@@ -308,6 +311,35 @@ class DevWorkspaceSeeder extends Seeder
         WorkspaceInvite::factory()->create(['workspace_id' => $productLaunch->id, 'email' => 'new.person@example.test']);
         WorkspaceInvite::factory()->expired()->create(['workspace_id' => $productLaunch->id, 'email' => 'old.contact@example.test']);
         WorkspaceInvite::factory()->create(['workspace_id' => $operations->id, 'email' => DevUserSeeder::DEV]);
+    }
+
+    /**
+     * Due dates (past and future), labels, checklists, links, a repeating task and an archived one.
+     */
+    private function createTaskExtras(): void
+    {
+        $workspace = Workspace::query()->where('name', 'Product Launch')->firstOrFail();
+        $labels = collect(['bug' => '#e5484d', 'idea' => '#8e4ec6', 'tech debt' => '#f76b15'])
+            ->map(fn (string $color, string $name) => Label::query()->create(['workspace_id' => $workspace->id, 'name' => $name, 'color' => $color]))
+            ->values();
+        $tasks = Task::query()
+            ->whereHas('boardList.board', fn ($boards) => $boards->where('name', 'Website Redesign'))
+            ->orderBy('id')
+            ->get();
+
+        foreach ($tasks as $index => $task) {
+            $task->due_date = today()->addDays($index * 3 - 6);
+            $task->saveQuietly();
+            $task->labels()->attach($labels[$index % $labels->count()]->id);
+        }
+
+        foreach (['Draft it', 'Get feedback', 'Publish'] as $position => $text) {
+            $tasks[0]->checklistItems()->create(['text' => $text, 'is_done' => $position === 0, 'position' => $position + 1]);
+        }
+
+        TaskLink::query()->create(['task_id' => $tasks[0]->id, 'linked_task_id' => $tasks[1]->id, 'type' => TaskLink::BLOCKED_BY]);
+        $tasks[2]->forceFill(['recurrence' => 'weekly'])->saveQuietly();
+        $tasks->last()->forceFill(['archived_at' => now()])->saveQuietly();
     }
 
     /**
