@@ -184,7 +184,8 @@ class AuthController extends Controller
 
         if ($status !== Password::PASSWORD_RESET) {
             throw ValidationException::withMessages([
-                'email' => [trans($status)],
+                // One message for every failure, so an unknown address looks the same as a wrong link.
+                'email' => [trans(Password::INVALID_TOKEN)],
             ]);
         }
 
