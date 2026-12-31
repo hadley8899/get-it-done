@@ -42,7 +42,7 @@ class PasswordResetRequest extends Notification implements ShouldQueue
      */
     public function toMail($notifiable): MailMessage
     {
-        $baseUrl = env('FRONTEND_URL', 'http://localhost:5173');
+        $baseUrl = env('FRONTEND_URL', 'http://localhost:5174');
         $url = rtrim($baseUrl, '/') . '/user/forgot-password-confirm/' . $this->token;
 
         return (new MailMessage)

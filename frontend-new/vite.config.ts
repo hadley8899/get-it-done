@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
       },
     },
     server: {
-      port: Number(rootEnv.FRONTEND_PORT || 5173),
+      port: Number(rootEnv.FRONTEND_PORT || 5174),
       // Fail loudly instead of drifting to another port that FRONTEND_URL doesn't know about.
       strictPort: true,
     },

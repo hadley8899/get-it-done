@@ -75,7 +75,7 @@ function ProfilePanel() {
 
   const avatarUrl = useMemo(() => {
     if (!user?.avatar) return undefined
-    const base = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+    const base = import.meta.env.VITE_API_URL ?? 'http://localhost:8004'
     return `${base.replace(/\/$/, '')}/storage/${user.avatar}`
   }, [user?.avatar])
 

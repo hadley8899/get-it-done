@@ -54,4 +54,4 @@ docker compose exec backend php artisan test --filter=Workspace
 ### Host vs container DB settings
 
 - Container-run tests (default in `.env.testing.example`): `DB_HOST=db`, `DB_PORT=3306`
-- Host-run tests: `DB_HOST=127.0.0.1`, `DB_PORT` set to `DB_FORWARD_PORT` from the repo-root `.env` (default `3307`)
+- Host-run tests: `DB_HOST=127.0.0.1`, `DB_PORT` set to `DB_FORWARD_PORT` from the repo-root `.env` (default `3312`)

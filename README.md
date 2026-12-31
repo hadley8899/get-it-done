@@ -41,9 +41,9 @@ npm run dev
 
 | Service | Default address |
 | --- | --- |
-| App | http://localhost:5173 |
-| API | http://localhost:8000 |
-| MySQL | 127.0.0.1:3307 |
+| App | http://localhost:5174 |
+| API | http://localhost:8004 |
+| MySQL | 127.0.0.1:3312 |
 | MailHog | http://localhost:8026 |
 
 For an empty local database, load the development dataset from the repository root:

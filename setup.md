@@ -38,9 +38,9 @@ On Linux, set the root `.env` values `LOCAL_UID` and `LOCAL_GID` to your `id -u`
 
 | Service | Address |
 | --- | --- |
-| Frontend | http://localhost:5173 |
-| Backend API | http://localhost:8000 |
-| MySQL | 127.0.0.1:3307 |
+| Frontend | http://localhost:5174 |
+| Backend API | http://localhost:8004 |
+| MySQL | 127.0.0.1:3312 |
 | MailHog | http://localhost:8026 |
 
 The Compose services bind to loopback by default. Port overrides in root `.env` are shared with Vite. Leave the frontend's `VITE_API_URL` unset unless you need a different API URL.
@@ -92,7 +92,7 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:5173 and sign in with the seeded login. Keep the Vite process running. For later restarts, `docker compose up -d` and `npm run dev` are normally enough. Stop the backend stack with `docker compose stop` and Vite with Ctrl+C.
+Open http://localhost:5174 and sign in with the seeded login. Keep the Vite process running. For later restarts, `docker compose up -d` and `npm run dev` are normally enough. Stop the backend stack with `docker compose stop` and Vite with Ctrl+C.
 
 ## 5. Verification
 
@@ -108,7 +108,7 @@ npm run lint
 
 The backend suite targets the dedicated `backend_test` database, which MySQL creates on initialization. Old volumes may predate `docker/mysql/init/`; verify the test database exists before running tests. The test suite includes a database safety check. Never point tests at the development database.
 
-A successful `POST http://localhost:8000/login` with the seeded email/password and subsequent authenticated `GET /user/details` and `GET /workspaces` are the useful HTTP smoke tests. A 404 at the backend root is expected. A login 500 with database host `127.0.0.1` inside the container suggests the old entrypoint is still running; rebuild the backend and inspect its logs.
+A successful `POST http://localhost:8004/login` with the seeded email/password and subsequent authenticated `GET /user/details` and `GET /workspaces` are the useful HTTP smoke tests. A 404 at the backend root is expected. A login 500 with database host `127.0.0.1` inside the container suggests the old entrypoint is still running; rebuild the backend and inspect its logs.
 
 ## Setup review (2026-12-22)
 

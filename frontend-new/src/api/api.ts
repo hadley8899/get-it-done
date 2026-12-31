@@ -2,7 +2,7 @@ import axios from 'axios'
 import { apiErrorMessage } from '@/api/apiErrorMessage'
 import { notifyError } from '@/services/toastService'
 
-export const baseURL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+export const baseURL = import.meta.env.VITE_API_URL ?? 'http://localhost:8004'
 export const TOKEN_KEY = 'loggedInUser'
 export const UNAUTHORIZED_EVENT = 'auth:unauthorized'
 const AUTH_EXPIRED_FLAG_KEY = 'authExpiredInFlight'

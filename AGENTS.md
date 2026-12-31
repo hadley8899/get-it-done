@@ -15,9 +15,9 @@ See [setup.md](setup.md) for the full setup procedure, existing database preserv
 cp .env.example .env   # optional: change host ports if they clash with other projects
 docker compose up -d
 cd frontend-new && npm install && npm run dev
-# Backend: http://localhost:8000      (BACKEND_PORT)
-# Frontend: http://localhost:5173     (FRONTEND_PORT)
-# Database: MySQL on localhost:3307   (DB_FORWARD_PORT)
+# Backend: http://localhost:8004      (BACKEND_PORT)
+# Frontend: http://localhost:5174     (FRONTEND_PORT)
+# Database: MySQL on localhost:3312   (DB_FORWARD_PORT)
 # Mailhog UI: http://localhost:8026   (MAILHOG_PORT)
 ```
 
@@ -52,7 +52,7 @@ Common backend commands:
 #### Frontend - React (`frontend-new/`)
 1. `npm install`
 2. Optional: `cp .env.example .env` and set `VITE_API_URL` (defaults to `http://localhost:$BACKEND_PORT`)
-3. `npm run dev` (serves `http://localhost:$FRONTEND_PORT`, default 5173)
+3. `npm run dev` (serves `http://localhost:$FRONTEND_PORT`, default 5174)
 
 Common frontend-new commands:
 - `npm run dev`
@@ -94,7 +94,7 @@ Structure:
 - `src/app/` — App bootstrap and router setup
 
 Key patterns:
-- Environment-based API URL: `VITE_API_URL` env variable (defaults to `http://localhost:8000`)
+- Environment-based API URL: `VITE_API_URL` env variable (defaults to `http://localhost:8004`)
 - Path alias `@/` resolves to `src/`
 - Request/response handling in `src/api/api.ts` includes:
   - Bearer token injection from localStorage
@@ -120,7 +120,7 @@ Key patterns:
 
 ## Integration expectations
 - Frontend expects backend API base URL from environment config:
-  - `VITE_API_URL` (Vite environment variable; defaults to `http://localhost:$BACKEND_PORT`, else `:8000`)
+  - `VITE_API_URL` (Vite environment variable; defaults to `http://localhost:$BACKEND_PORT`, else `:8004`)
 - Backend CORS is currently permissive (`allowed_origins = ['*']`)
 - Auth guard for API is Passport (`config/auth.php` -> `guards.api.driver = passport`)
 - Request method spoofing: Frontend injects `_method` header for `PUT`, `PATCH`, `DELETE` requests (required for Laravel compatibility)
@@ -190,7 +190,7 @@ The Angular app has been removed and `frontend-new/` is the only frontend. `REAC
 - **Response interceptors** handle:
   - 401 errors: clear token, remove user data, dispatch `auth:unauthorized` event
   - Other errors: extract message from `response.data.message` and call `notifyError()`
-- **API base URL**: `VITE_API_URL` env variable (defaults to `http://localhost:8000`)
+- **API base URL**: `VITE_API_URL` env variable (defaults to `http://localhost:8004`)
 
 - **Feedback:** "Send feedback" in the menu stores a row and emails `SUPPORT_EMAIL` after the reply, if that is set. Read it with
   `php artisan feedback:list`. Each person can send 20 an hour, and the page is saved without anything after `?`.
