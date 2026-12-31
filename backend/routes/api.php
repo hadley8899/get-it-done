@@ -14,6 +14,7 @@ use App\Http\Controllers\TaskController;
 use App\Http\Controllers\TaskAttachmentController;
 use App\Http\Controllers\MyWorkController;
 use App\Http\Controllers\ArchiveController;
+use App\Http\Controllers\FeedbackController;
 use App\Http\Controllers\LabelController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\TaskExtrasController;
@@ -61,6 +62,8 @@ Route::middleware(['auth:api', RejectConnectorTokens::class])->group(function ()
 });
 
 Route::middleware(['auth:api', RejectConnectorTokens::class, EnsurePasswordChanged::class])->group(function () {
+    Route::post('feedback', [FeedbackController::class, 'store'])->middleware('throttle:20,60,feedback');
+
     Route::prefix('user')->group(function () {
         Route::post('update', [AuthController::class, 'update']);
         Route::post('preferences', [UserSettingsController::class, 'updatePreferences']);

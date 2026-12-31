@@ -192,6 +192,9 @@ The Angular app has been removed and `frontend-new/` is the only frontend. `REAC
   - Other errors: extract message from `response.data.message` and call `notifyError()`
 - **API base URL**: `VITE_API_URL` env variable (defaults to `http://localhost:8000`)
 
+- **Feedback:** "Send feedback" in the menu stores a row and emails `SUPPORT_EMAIL` after the reply, if that is set. Read it with
+  `php artisan feedback:list`. Each person can send 20 an hour, and the page is saved without anything after `?`.
+
 ### Key conventions for new features
 - **Pages stay focused**: Page components should orchestrate layout and composition, not contain complex logic. Extract feature logic to services and sub-components.
 - **Services for API calls**: Keep axios calls in `src/services/` (e.g., `boardService.fetchBoards()`) rather than inline in components.

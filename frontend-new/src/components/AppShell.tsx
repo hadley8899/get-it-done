@@ -7,6 +7,7 @@ import {
   DashboardRounded,
   DarkModeRounded,
   ExpandMoreRounded,
+  FeedbackOutlined,
   FolderRounded,
   LightModeRounded,
   LogoutRounded,
@@ -41,6 +42,7 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/auth/AuthContext'
 import { QuickCaptureDialog } from '@/components/capture/QuickCaptureDialog'
 import { NotificationBell } from '@/components/NotificationBell'
+import { FeedbackDialog } from '@/components/FeedbackDialog'
 import { saveUserPreferences } from '@/services/userSettingsService'
 import { useColorMode } from '@/theme/colorMode'
 import { notifySuccess } from '@/services/toastService'
@@ -73,6 +75,7 @@ export function AppShell() {
   const [loadingWorkspaces, setLoadingWorkspaces] = useState(true)
   const [workspaceMenuAnchorEl, setWorkspaceMenuAnchorEl] = useState<HTMLElement | null>(null)
   const [userMenuAnchorEl, setUserMenuAnchorEl] = useState<HTMLElement | null>(null)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [captureOpen, setCaptureOpen] = useState(false)
   const theme = useTheme()
   const isDesktop = useMediaQuery(theme.breakpoints.up('lg'))
@@ -377,6 +380,17 @@ export function AppShell() {
         <MenuItem
           onClick={() => {
             setUserMenuAnchorEl(null)
+            setFeedbackOpen(true)
+          }}
+        >
+          <ListItemIcon>
+            <FeedbackOutlined fontSize="small" />
+          </ListItemIcon>
+          Send feedback
+        </MenuItem>
+        <MenuItem
+          onClick={() => {
+            setUserMenuAnchorEl(null)
             navigate('/user/logout')
           }}
           sx={{ color: 'error.main' }}
@@ -429,6 +443,8 @@ export function AppShell() {
           </MenuItem>
         ))}
       </Menu>
+
+      {feedbackOpen ? <FeedbackDialog onClose={() => setFeedbackOpen(false)} /> : null}
 
       <QuickCaptureDialog open={captureOpen && workspaces.length > 0} workspaces={workspaces} onClose={() => setCaptureOpen(false)} />
 
