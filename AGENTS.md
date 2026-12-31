@@ -29,8 +29,7 @@ The backend container entrypoint installs Composer deps, generates the app key, 
 and creates Passport keys and a personal access client when missing. The DB starts empty; seed it with
 `docker compose exec backend php artisan migrate:fresh --seed` (log in as `dev@get-it-done.test` / `password`).
 Seeders live in `backend/database/seeders/Dev*Seeder.php`; extend them when adding features so new
-flows have data to test against. `DatabaseSeeder` refuses to run if any users exist (live runs with
-`APP_ENV=local`, so an environment check alone would not protect it).
+flows have data to test against. `DatabaseSeeder` refuses to run if any users exist, whatever `APP_ENV` says.
 
 ### Option 2: Manual Setup
 
@@ -127,13 +126,9 @@ Key patterns:
 - Debug support: When `VITE_API_DEBUG` is enabled, frontend adds `XDEBUG_SESSION_START=PHPSTORM` query param
 
 ## Legacy/maintenance context
-- Root `README.md` is older and still useful for high-level feature intent.
+- Root `README.md` lists the features and roadmap. Update it when a feature is added or changed.
 - `backend/README.md` is mostly framework boilerplate plus backend test notes.
 - The Angular `frontend/` was removed in commit `2946c3c`; use git history if you need to check old behaviour.
-- Known issues listed in root README:
-- knowledgebase sharing permissions
-- task assignment behavior
-- user verification gaps
 
 ## Working guidance for future agents
 - Prefer minimal, targeted edits and avoid broad refactors unless requested.

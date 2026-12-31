@@ -4,19 +4,25 @@ Get It Done is a task and workspace management app for individuals and teams. Or
 
 ## Features
 
-- Create and manage personal or shared workspaces, with member management and email invitations.
-- Create boards and custom lists, reorder tasks, and reuse board templates.
-- Assign tasks to workspace members, set and filter task priorities, estimate work with story points, and add descriptions, comments, or file and image attachments.
-- View assigned and recently updated tasks on the dashboard, with configurable completed-task visibility.
-- Organise notes and knowledgebases into nested categories with Markdown content.
-- Register and verify email addresses, reset passwords, manage active sessions, and optionally enable authenticator-app two-factor authentication.
-- Personalise appearance, density, timezone, and landing page preferences.
+- **Workspaces:** create personal or shared workspaces, manage members, and invite people by email.
+- **Boards:** build boards from custom lists or reusable templates, drag tasks between lists, and filter by person, priority, label or overdue.
+- **Tasks:** assign tasks, and add priorities, due dates, story points, labels, checklists, Markdown descriptions, comments, and file or image attachments. Each task has a reference, such as `ACME-42`, and a history of its changes.
+- **Repeating and linked tasks:** repeat a task daily, weekly, fortnightly, monthly or yearly. The next one is created when the current one is finished. Link tasks as related or blocked.
+- **My work and calendar:** see your assigned and recently updated tasks in one place, and tasks by due date on a calendar.
+- **Search:** find tasks across all your workspaces. Press `/` to search and `c` to add a task from anywhere.
+- **Archive:** hide finished tasks, lists or boards without deleting them.
+- **Notices:** hear about assignments and comments in the app and by email. Emails can be turned off.
+- **Knowledgebase:** keep Markdown pages in nested categories for each workspace.
+- **AI assistants:** connect Claude, ChatGPT or another MCP client to work with your tasks. See [AI assistants](#ai-assistants).
+- **Accounts:** verify email addresses, reset passwords, manage active sessions, and optionally turn on two-factor authentication.
+- **Preferences:** choose the appearance, density, timezone, landing page, and which lists count as finished.
+- **Feedback:** send feedback from the menu.
 
 ## Technology
 
 | Layer | Stack |
 | --- | --- |
-| API | PHP 8.4, Laravel 13, Passport, Spatie Laravel Permission |
+| API | PHP 8.4, Laravel 13, Passport, Laravel MCP, Spatie Laravel Permission |
 | Frontend | React, TypeScript, Vite, Material UI, React Router, react-hook-form, dnd-kit |
 | Development services | Docker Compose, MySQL 8, MailHog |
 
@@ -69,27 +75,21 @@ Backend tests use the dedicated `backend_test` database. Local outgoing email is
 
 ## Account security
 
-Two-factor authentication is optional and can be enabled from **Settings → Security**. Scan the QR code with a TOTP-compatible authenticator app, confirm the six-digit code, and save the single-use recovery codes. Subsequent sign-ins require the password plus a fresh authenticator code or a recovery code. Two-factor settings require the current password, and disabling 2FA or replacing recovery codes also requires a valid second factor. Existing accounts start with 2FA disabled.
+Two-factor authentication is optional and can be enabled from **Settings → Security**. Scan the QR code with a TOTP-compatible authenticator app, confirm the six-digit code, and save the single-use recovery codes. Subsequent sign-ins require the password plus a fresh authenticator code or a recovery code. Two-factor settings require the current password, and disabling 2FA or replacing recovery codes also requires a valid second factor. Two-factor authentication starts turned off.
+
+## AI assistants
+
+The API serves an [MCP](https://modelcontextprotocol.io/) connector at `/mcp`. Add that address in your assistant, such as `https://<your-api-address>/mcp`, then sign in and approve access in the browser.
+
+An assistant can read boards, tasks and knowledgebase pages, search, create, update and move tasks, comment, tick checklist items, link tasks, and archive them. It only sees workspaces you can open, and it cannot delete anything.
+
+Claude, ChatGPT and clients that sign in through `localhost` are allowed. To allow others, edit `backend/config/mcp.php`.
 
 ## Roadmap
 
-- [x] Create workspaces, tasks, and notes
-- [x] Invite users to a workspace
-- [x] Verify new users' email addresses
-- [x] Add support for files and images on tasks
-- [x] Add optional authenticator-app two-factor authentication
-- [x] Add task estimates (story points)
-- [x] Add task priorities (Low, Normal, High, Urgent)
-- [ ] Add task due dates
 - [ ] Add files and images to knowledgebases
-- [ ] Create events and a calendar
-- [ ] Add user notifications via push, email, or both
-
-### Previously reported bugs
-
-- [x] Workspace knowledgebase sharing and access isolation
-- [x] Task assignment and reassignment
-- [x] Missing email verification for new users (verification emails and signed links are implemented, and verification is required to accept workspace invitations)
+- [ ] Add events to the calendar, which shows tasks by due date today
+- [ ] Add push notifications
 
 ## Contributing
 
